@@ -18,6 +18,8 @@ Deno.serve(async(request:Request)=>{
   const {data:userData,error:userError}=await userClient.auth.getUser();
   if(userError||!userData.user) return reply(401,{error:"Session is invalid or expired."});
   const server=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:verification,error:verificationError}=await server.from("profiles").select("phone_verified_at,account_status").eq("id",userData.user.id).maybeSingle();
+  if(verificationError||!verification?.phone_verified_at||verification.account_status!=="active") return reply(403,{error:"Phone verification is pending or this account is restricted."});
   const {data,error}=await server.rpc("create_demo_request",{p_user_id:userData.user.id,p_request_type:body.requestType,p_demo_credit_amount:amount,p_reference_note:(body.referenceNote||"").slice(0,160)});
   if(error) return reply(400,{error:error.message.includes("pending")?"A request of this type is already pending.":error.message.includes("Insufficient")?"Insufficient demo credits.":"Unable to submit this demo request."});
   return reply(200,{demoOnly:true,request:Array.isArray(data)?data[0]:data});
