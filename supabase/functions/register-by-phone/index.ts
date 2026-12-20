@@ -12,11 +12,11 @@ function reply(status: number, body: Record<string, unknown>) {
 }
 
 function normalizeEthiopianPhone(raw: string): string | null {
-  const digits = raw.replace(/\\D/g, "");
-  if (/^[79]\\d{8}$/.test(digits)) return "+251" + digits;
-  if (/^0[79]\\d{8}$/.test(digits)) return "+251" + digits.slice(1);
-  if (/^251[79]\\d{8}$/.test(digits)) return "+" + digits;
-  if (/^2510[79]\\d{8}$/.test(digits)) return "+251" + digits.slice(4);
+  const digits = raw.replace(/\D/g, "");
+  if (/^[79]\d{8}$/.test(digits)) return "+251" + digits;
+  if (/^0[79]\d{8}$/.test(digits)) return "+251" + digits.slice(1);
+  if (/^251[79]\d{8}$/.test(digits)) return "+" + digits;
+  if (/^2510[79]\d{8}$/.test(digits)) return "+251" + digits.slice(4);
   return null;
 }
 
@@ -77,7 +77,7 @@ Deno.serve(async (request: Request) => {
   if (duplicateError) return reply(503, { error: "Registration is temporarily unavailable." });
   if (duplicate) return reply(409, { error: "An account already exists for this phone number." });
 
-  const digits = phone.replace(/\\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   const internalEmail = `royal-phone-${digits}@accounts.royal.invalid`;
   const { data: created, error: createError } = await server.auth.admin.createUser({
     email: internalEmail,
