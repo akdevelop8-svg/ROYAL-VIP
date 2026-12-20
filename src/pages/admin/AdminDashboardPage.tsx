@@ -211,21 +211,6 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     setSelectedCustomerDetail(detail);
     showToast('Status Updated', 'success', `Account marked ${status}.`);
   };
-  const handleVerifyCustomerPhone = async (customerId: string) => {
-    const confirmed = window.confirm(
-      'Confirm that you have called this customer and verified that the phone number belongs to them. Continue only after the call is complete.'
-    );
-    if (!confirmed) return;
-    try {
-      await userProfileService.verifyCustomerPhoneAdmin(customerId);
-      await loadAllAdminData();
-      showToast('Phone Verified', 'success', 'The customer can now sign in.');
-    } catch (err) {
-      showToast('Verification Failed', 'error', err instanceof Error ? err.message : 'Unable to verify this phone.');
-    }
-  };
-
-
   const handleUpdateCustomerWithdrawWindow = async (
     customerId: string,
     startHour: number | null,
@@ -593,7 +578,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               <div>
                 <h1 className="text-xl font-extrabold text-slate-950">Customer Management</h1>
                 <p className="text-xs text-slate-500">
-                  Search by phone number, inspect full customer profile &amp; referrals, and configure per-customer withdrawal hours. Wallet balances and passwords are strictly hidden.
+                  Search by username, inspect full customer profile &amp; referrals, and configure per-customer withdrawal hours. Wallet balances and passwords are strictly hidden.
                 </p>
               </div>
 
@@ -602,14 +587,14 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
-                    aria-label="Search customers by phone number"
+                    aria-label="Search customers by username"
                     value={customerSearch}
                     onChange={(e) => {
                       const val = e.target.value;
                       setCustomerSearch(val);
                       loadAllAdminData(val);
                     }}
-                    placeholder="Search phone number..."
+                    placeholder="Search username..."
                     className="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs w-56 focus:outline-none focus:border-royal-700"
                   />
                 </div>
@@ -630,8 +615,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500">
                       <th className="py-2.5 pr-3 font-semibold">Member</th>
-                      <th className="py-2.5 px-3 font-semibold">Phone Number</th>
-                      <th className="py-2.5 px-3 font-semibold">Phone Verification</th>
+                      <th className="py-2.5 px-3 font-semibold">Username</th>
                       <th className="py-2.5 px-3 font-semibold">Invite Code</th>
                       <th className="py-2.5 px-3 font-semibold">Bank Setup</th>
                       <th className="py-2.5 px-3 font-semibold">Withdraw Schedule</th>
@@ -650,23 +634,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                       return (
                         <tr key={c.id} className="hover:bg-slate-50">
                           <td className="py-3 pr-3 font-bold text-slate-950">{c.displayName}</td>
-                          <td className="py-3 px-3 text-slate-700 tabular-nums">{c.fullPhone}</td>
-                          <td className="py-3 px-3">
-                            {c.phoneVerifiedAt ? (
-                              <StatusText status="active" label="Verified by call" />
-                            ) : (
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <StatusText status="pending" label="Pending call" />
-                                <button
-                                  type="button"
-                                  onClick={() => handleVerifyCustomerPhone(c.id)}
-                                  className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold cursor-pointer"
-                                >
-                                  Confirm Call
-                                </button>
-                              </div>
-                            )}
-                          </td>
+                          <td className="py-3 px-3 text-slate-700">{c.username || "—"}</td>
                           <td className="py-3 px-3 font-semibold text-royal-800 tabular-nums">
                             {c.invitationCode}
                           </td>
