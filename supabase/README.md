@@ -31,31 +31,59 @@ The project has 10 RLS-protected public tables:
 
 RLS is enabled on all exposed tables. Grants are column/table limited. Role checks call `private.is_royal_admin()` in the non-exposed `private` schema, which reads database-managed `user_roles`, not client-editable user metadata. Customers can read only their own wallet balance. Admins can review customer profiles, request statuses, transaction ledger entries and audit history, but cannot read customer rows from `demo_wallets`. Clients cannot edit roles, wallet balances, ledger rows, claims or request approvals.
 
-## Hosted phone signup configuration
+## Account signup and manual phone-call verification
 
-The current hosted `ROYAL-DEMO` Auth project reports phone signups as disabled. The connected Supabase project tools do not expose the hosted Auth-provider configuration, so this setting has not been changed here.
+The public signup form collects exactly four fields: phone number, password, password confirmation, and invitation code. Login collects only phone number and password. No SMS provider, OTP, email address, email confirmation link, paid phone service, or external identity provider is used.
 
-Before a real customer phone signup can work, the project owner must enable the Phone provider / phone signups in **Authentication → Sign In / Providers → Phone** and configure an SMS delivery provider under the Auth SMS settings. Keep phone confirmation enabled; do not use auto-confirm or a test OTP as a substitute for verifying a real user's number. SMS-provider credentials must remain in Supabase secrets/settings and must never be committed to GitHub, Vercel browser variables, or shared in chat.
+Signup creates a Supabase Auth password account with an internal non-deliverable address under `accounts.royal.invalid`. This is an implementation detail only; customers never enter or receive an email address. The profile stores the customer's phone number in `profiles.phone_e164`, while `profiles.phone_verified_at` remains null. No session is issued by registration.
 
-No administrator account has been created or provisioned. The project owner must first create and verify their own account through the normal Auth flow, then follow the admin SQL provisioning steps below. Never send a password, OTP, service-role key, or access token in chat.
+An administrator must call the number and confirm that it belongs to the customer. Only then can an already phone-verified administrator use **Customer Management → Confirm Call**. The server-side `admin-verify-phone` function confirms the internal Auth identity, sets `phone_verified_at`, and records an immutable audit entry. Login-by-phone is enabled only after both the profile timestamp and server-managed Auth metadata are confirmed.
 
-## Auth roles and provisioning
+Until the call is confirmed:
+- the customer cannot sign in through the ROYAL login screen;
+- all 10 exposed public tables apply an additional restrictive RLS check that denies the authenticated user access;
+- every protected Edge Function checks the server-managed verification timestamp before performing an action.
 
-New Auth users are assigned `customer` by the Auth user-created trigger. To provision the intended trusted administrator account, first create that account through Supabase Auth using a test phone controlled by the project owner. Then run the following SQL in the Supabase SQL Editor, replacing the UUID with that account's Auth user UUID:
+Signup attempts are rate-limited to five per IP hash per hour. Phone numbers are normalized to Ethiopian mobile format and protected by a unique database index. Clients cannot update `phone_verified_at`, roles, or verification metadata.
+
+The internal `.invalid` address is never used to send mail. There is no SMS, OTP, email confirmation message, or external provider in this flow. A project owner must still perform the initial trusted administrator setup described below.
+
+## Initial administrator setup
+
+There is no public admin-claim form. The project owner must create the first account through the normal four-field signup screen, then manually call and verify that number before granting the initial administrator role. Because there is not yet an administrator to press **Confirm Call**, perform this one-time bootstrap in the Supabase SQL Editor only after the call is complete:
+
+1. Query pending accounts and identify the account that was just called:
 
 ```sql
+select p.id, p.phone_e164, p.created_at
+from public.profiles p
+join public.user_roles r on r.user_id = p.id
+where p.phone_verified_at is null
+  and r.role = 'customer'
+order by p.created_at desc;
+```
+
+2. Replace `AUTH_USER_UUID` below with the exact UUID returned for the number you called:
+
+```sql
+update auth.users
+set email_confirmed_at = coalesce(email_confirmed_at, now()),
+    raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('royal_phone_verified', true)
+where id = 'AUTH_USER_UUID'
+  and email like 'royal-phone-%@accounts.royal.invalid';
+
+update public.profiles
+set phone_verified_at = now(),
+    username = 'ROYAL'
+where id = 'AUTH_USER_UUID';
+
 update public.user_roles
 set role = 'admin'
 where user_id = 'AUTH_USER_UUID';
-
-update public.profiles
-set username = 'ROYAL'
-where id = 'AUTH_USER_UUID';
 ```
 
-Do not grant a role based on browser-submitted data or an unverified phone number. Role changes after provisioning must use the `admin-set-user-role` Edge Function, which validates the caller and writes an audit record.
-
-The frontend does not disable or bypass phone confirmation. When the project requires phone verification, signup will not establish an authenticated session until the provider confirms the number. A project-owner-controlled test number is required for full customer sign-in E2E.
+After this one-time owner action, sign in with that account's **phone number and password**. New customer verification is then done from the admin Customer Management page, using **Confirm Call** only after the phone call has been completed. Never assign an admin role based on a browser-supplied value or an unverified phone number. Do not share passwords, tokens, service-role keys, or database credentials in chat or GitHub.
 
 ## Edge Functions
 
