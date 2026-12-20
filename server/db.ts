@@ -30,11 +30,6 @@ export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 
-// Backward-compatible local DEMO database migration.
-const purchasedPlanColumns = db.prepare('PRAGMA table_info(purchased_plans)').all() as Array<{ name: string }>;
-if (!purchasedPlanColumns.some((column) => column.name === 'last_claim_at')) {
-  db.exec('ALTER TABLE purchased_plans ADD COLUMN last_claim_at TEXT');
-}
 
 function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -257,6 +252,11 @@ db.exec(`
     value TEXT NOT NULL
   );
 `);
+// Backward-compatible local DEMO database migration.
+const purchasedPlanColumns = db.prepare('PRAGMA table_info(purchased_plans)').all() as Array<{ name: string }>;
+if (!purchasedPlanColumns.some((column) => column.name === 'last_claim_at')) {
+  db.exec('ALTER TABLE purchased_plans ADD COLUMN last_claim_at TEXT');
+}
 
 const DEFAULT_CONFIG: DemoConfig = {
   minRechargeAmount: 800,
