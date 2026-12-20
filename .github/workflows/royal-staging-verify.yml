@@ -1,0 +1,31 @@
+name: ROYAL staging verification
+
+on:
+  push:
+    branches:
+      - staging-royal-demo-flow
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript check
+        run: bun run lint
+
+      - name: Production frontend build
+        run: bun run build
+
+      - name: Unit tests
+        run: bunx tsx --test src/utils/ledgerMath.test.ts src/utils/validation.test.ts
