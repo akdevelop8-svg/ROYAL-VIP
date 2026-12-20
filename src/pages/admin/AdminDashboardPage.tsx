@@ -211,6 +211,20 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     setSelectedCustomerDetail(detail);
     showToast('Status Updated', 'success', `Account marked ${status}.`);
   };
+  const handleVerifyCustomerPhone = async (customerId: string) => {
+    const confirmed = window.confirm(
+      'Confirm that you have called this customer and verified that the phone number belongs to them. Continue only after the call is complete.'
+    );
+    if (!confirmed) return;
+    try {
+      await userProfileService.verifyCustomerPhoneAdmin(customerId);
+      await loadAllAdminData();
+      showToast('Phone Verified', 'success', 'The customer can now sign in.');
+    } catch (err) {
+      showToast('Verification Failed', 'error', err instanceof Error ? err.message : 'Unable to verify this phone.');
+    }
+  };
+
 
   const handleUpdateCustomerWithdrawWindow = async (
     customerId: string,
@@ -617,6 +631,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                     <tr className="border-b border-slate-200 text-slate-500">
                       <th className="py-2.5 pr-3 font-semibold">Member</th>
                       <th className="py-2.5 px-3 font-semibold">Phone Number</th>
+                      <th className="py-2.5 px-3 font-semibold">Phone Verification</th>
                       <th className="py-2.5 px-3 font-semibold">Invite Code</th>
                       <th className="py-2.5 px-3 font-semibold">Bank Setup</th>
                       <th className="py-2.5 px-3 font-semibold">Withdraw Schedule</th>
@@ -636,6 +651,22 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         <tr key={c.id} className="hover:bg-slate-50">
                           <td className="py-3 pr-3 font-bold text-slate-950">{c.displayName}</td>
                           <td className="py-3 px-3 text-slate-700 tabular-nums">{c.fullPhone}</td>
+                          <td className="py-3 px-3">
+                            {c.phoneVerifiedAt ? (
+                              <StatusText status="active" label="Verified by call" />
+                            ) : (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <StatusText status="pending" label="Pending call" />
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerifyCustomerPhone(c.id)}
+                                  className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold cursor-pointer"
+                                >
+                                  Confirm Call
+                                </button>
+                              </div>
+                            )}
+                          </td>
                           <td className="py-3 px-3 font-semibold text-royal-800 tabular-nums">
                             {c.invitationCode}
                           </td>
