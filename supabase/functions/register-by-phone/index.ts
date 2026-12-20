@@ -75,7 +75,7 @@ Deno.serve(async (request: Request) => {
     .eq("phone_e164", phone)
     .maybeSingle();
   if (duplicateError) return reply(503, { error: "Registration is temporarily unavailable." });
-  if (duplicate) return reply(409, { error: "An account already exists for this phone number." });
+  if (duplicate) return reply(409, { error: "This phone number is already registered. Please enter a different phone number." });
 
   const digits = phone.replace(/\D/g, "");
   const internalEmail = `royal-phone-${digits}@accounts.royal.invalid`;
@@ -94,7 +94,7 @@ Deno.serve(async (request: Request) => {
   if (createError || !created.user) {
     const message = createError?.message || "";
     if (/already|duplicate|unique/i.test(message)) {
-      return reply(409, { error: "An account already exists for this phone number." });
+      return reply(409, { error: "This phone number is already registered. Please enter a different phone number." });
     }
     if (/invitation code/i.test(message)) {
       return reply(400, { error: "Invitation code was not found or is invalid." });
