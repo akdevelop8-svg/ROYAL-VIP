@@ -35,7 +35,9 @@ export function IncomePage({ onNavigate }: IncomePageProps) {
   const [now, setNow] = useState(Date.now());
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'daily_income_credit' | 'plan_purchase_debit'>('all');
-  const [claimingPlanId, setClaimingPlanId] = useState<string | null>(null);\n  const [welfareRules, setWelfareRules] = useState<Awaited<ReturnType<typeof welfareService.listStatus>>>([]);\n  const [claimingWelfareCode, setClaimingWelfareCode] = useState<string | null>(null);
+  const [claimingPlanId, setClaimingPlanId] = useState<string | null>(null);
+  const [welfareRules, setWelfareRules] = useState<Awaited<ReturnType<typeof welfareService.listStatus>>>([]);
+  const [claimingWelfareCode, setClaimingWelfareCode] = useState<string | null>(null);
 
   const loadIncomeData = async () => {
     if (!user) return;
