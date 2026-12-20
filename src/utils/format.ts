@@ -1,6 +1,6 @@
 export function formatBr(amount: number, showDecimals: boolean = false): string {
   const safe = Number.isFinite(amount) ? amount : 0;
-  return `Br ${safe.toLocaleString('en-US', {
+  return `DEMO_CREDIT ${safe.toLocaleString('en-US', {
     minimumFractionDigits: showDecimals ? 2 : 0,
     maximumFractionDigits: 2,
   })}`;
