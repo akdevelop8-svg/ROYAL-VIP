@@ -253,7 +253,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       purchase_demo_vip_plan: {
         Args: {
           p_idempotency_key: string
@@ -267,6 +266,10 @@ export type Database = {
           purchase_status: string
           starts_at: string
         }[]
+      }
+      set_user_role: {
+        Args: { p_actor_user_id: string; p_role: string; p_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {
