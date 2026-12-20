@@ -590,7 +590,7 @@ export async function mapDemoRequests(rows: DbRequest[]): Promise<Array<Recharge
   return mapRequests(rows);
 }
 
-async function listLedger(userId: string): Promise<LedgerEntry[]> {
+export async function listLedger(userId: string): Promise<LedgerEntry[]> {
   const rows = await request<DbLedger[]>(
     'demo_credit_ledger?select=id,user_id,entry_type,amount_delta,reference_id,note,created_by,created_at&user_id=eq.' +
       encodeURIComponent(userId) + '&order=created_at.desc'
