@@ -1,3 +1,5 @@
+
+import * as supabaseRuntime from './supabaseRuntime';
 import type {
   AccountStatus,
   AdminOverviewSummary,
@@ -500,4 +502,190 @@ export const adminConfigAndAuditService: IAdminConfigAndAuditService = {
   async resetDemoEnvironment() {
     // intentionally disabled on real backend
   },
+};
+
+
+// Supabase-backed services are activated only in the separate ROYAL staging project.
+// The local Express/SQLite adapter remains available for offline development when env is absent.
+if (supabaseRuntime.isSupabaseConfigured()) {
+  Object.assign(authService, {
+    async getBootstrapStatus() { return { adminSetupRequired: false, adminUsername: 'ROYAL' }; },
+    async claimInitialAdminPassword() {
+      throw new Error('Admin access is provisioned by the project owner in Supabase, not from the public login form.');
+    },
+    async getSession() { return supabaseRuntime.getSupabaseSession(); },
+    async registerCustomer(input: RegisterInput) { return supabaseRuntime.registerWithSupabase(input); },
+    async login(input: LoginInput) { return supabaseRuntime.loginWithSupabase(input); },
+    async loginDemoCustomer() {
+      throw new Error('Create a DEMO account with your own test phone number to sign in.');
+    },
+    async logout() { await supabaseRuntime.logoutFromSupabase(); },
+    async verifyAdminAuthorization() {
+      const session = await supabaseRuntime.getSupabaseSession();
+      if (!session || session.role !== 'admin') throw new Error('Administrator authorization required.');
+      const profile = await supabaseRuntime.getSupabaseProfile(session.userId);
+      if (!profile) throw new Error('Admin profile is unavailable.');
+      return profile;
+    },
+    async changeLoginPassword(_userId: string, currentPassword: string, newPassword: string) {
+      await supabaseRuntime.changeSupabasePassword(currentPassword, newPassword);
+    },
+    async setupOrResetTransactionPin() {
+      throw new Error('Transaction passwords and real payment credentials are disabled in the non-cash DEMO.');
+    },
+    async verifyTransactionPin() { return true; },
+  });
+
+  Object.assign(userProfileService, {
+    async getById(userId: string) { return supabaseRuntime.getSupabaseProfile(userId); },
+    async getWithdrawalSecurityStatus(): Promise<WithdrawalSecurityStatus> {
+      // The only withdrawal path in this environment records a non-cash DEMO request.
+      return { hasBankAccount: true, hasTransactionPassword: true, isReadyForWithdrawal: true };
+    },
+    async listCustomersForAdmin(searchPhone?: string) { return supabaseRuntime.getProfilesAndRoles(searchPhone); },
+    async getCustomerDetailAdmin(customerId: string) { return supabaseRuntime.getCustomerDetail(customerId); },
+    async updateCustomerWithdrawalWindowAdmin(customerId: string) {
+      const profile = await supabaseRuntime.getSupabaseProfile(customerId);
+      if (!profile) throw new Error('Customer not found.');
+      return profile;
+    },
+    async updateCustomerStatusAdmin(customerId: string, status: AccountStatus, reason: string) {
+      return supabaseRuntime.updateCustomerStatus(customerId, status, reason);
+    },
+    async updateDisplayName(userId: string, displayName: string) {
+      return supabaseRuntime.updateSupabaseDisplayName(userId, displayName);
+    },
+    async addMaskedBankMethod() {
+      throw new Error('Bank account details are disabled in the non-cash DEMO environment.');
+    },
+    async removeMaskedBankMethod() { return []; },
+  });
+
+  Object.assign(plansService, {
+    async listPlans() { return supabaseRuntime.getPlans(); },
+    async listUserPurchases(userId: string) { return supabaseRuntime.getPurchases(userId); },
+    async purchasePlanDemo(_userId: string, planId: string) { return supabaseRuntime.purchaseDemoPlan(planId); },
+    async claimDailyIncomeDemo(userId: string, purchaseId: string) {
+      return supabaseRuntime.claimDemoVipDaily(userId, purchaseId);
+    },
+    async updatePlanConfigAdmin() {
+      throw new Error('VIP configuration changes are disabled in this DEMO deployment.');
+    },
+  });
+
+  Object.assign(walletService, {
+    async getBalanceSummary(userId: string) { return supabaseRuntime.getWalletSummary(userId); },
+  });
+
+  Object.assign(ledgerService, {
+    async listEntriesForUser(userId: string) { return supabaseRuntime.listLedger(userId); },
+  });
+
+  Object.assign(demoRequestsService, {
+    async listRechargesForUser(userId: string) {
+      const rows = await supabaseRuntime.listDemoRequests(userId, 'deposit');
+      return (await supabaseRuntime.mapDemoRequests(rows)).filter((r) => 'amount' in r) as RechargeRequest[];
+    },
+    async listAllRechargesAdmin() {
+      const rows = await supabaseRuntime.listDemoRequests(undefined, 'deposit');
+      return (await supabaseRuntime.mapDemoRequests(rows)).filter((r) => 'amount' in r) as RechargeRequest[];
+    },
+    async uploadReceiptImage() {
+      throw new Error('Receipt uploads are disabled: this staging site does not accept real payment proofs.');
+    },
+    async submitRechargeRequest(_userId: string, amount: number, referenceNumber: string) {
+      const row = await supabaseRuntime.createDemoRequest('deposit', amount, referenceNumber);
+      return (await supabaseRuntime.mapDemoRequests([row]))[0] as RechargeRequest;
+    },
+    async reviewRechargeAdmin(_adminId: string, requestId: string, decision: 'approved' | 'rejected', reason: string) {
+      const row = await supabaseRuntime.reviewDemoRequest(requestId, decision, reason);
+      return (await supabaseRuntime.mapDemoRequests([row]))[0] as RechargeRequest;
+    },
+    async listWithdrawalsForUser(userId: string) {
+      const rows = await supabaseRuntime.listDemoRequests(userId, 'withdrawal');
+      return (await supabaseRuntime.mapDemoRequests(rows)).filter((r) => 'grossAmount' in r) as WithdrawalRequest[];
+    },
+    async listAllWithdrawalsAdmin() {
+      const rows = await supabaseRuntime.listDemoRequests(undefined, 'withdrawal');
+      return (await supabaseRuntime.mapDemoRequests(rows)).filter((r) => 'grossAmount' in r) as WithdrawalRequest[];
+    },
+    async submitWithdrawalRequest(_userId: string, amount: number) {
+      const row = await supabaseRuntime.createDemoRequest('withdrawal', amount, 'DEMO ONLY — no payout destination');
+      return (await supabaseRuntime.mapDemoRequests([row]))[0] as WithdrawalRequest;
+    },
+    async reviewWithdrawalAdmin(_adminId: string, requestId: string, decision: 'approved' | 'rejected' | 'completed', reason: string) {
+      const row = await supabaseRuntime.reviewDemoRequest(requestId, decision === 'rejected' ? 'rejected' : 'approved', reason);
+      return (await supabaseRuntime.mapDemoRequests([row]))[0] as WithdrawalRequest;
+    },
+    async listGiftCodesAdmin() { return []; },
+    async listGiftRedemptionsForUser() { return []; },
+    async redeemGiftCode() { throw new Error('Gift codes are disabled in this Supabase DEMO release.'); },
+    async createGiftCodeAdmin() { throw new Error('Gift-code issuance is disabled in this Supabase DEMO release.'); },
+    async toggleGiftCodeAdmin() { throw new Error('Gift-code administration is disabled in this Supabase DEMO release.'); },
+    async listSupportMessagesForUser() { return []; },
+    async listAllSupportMessagesAdmin() { return []; },
+    async submitSupportMessage() { throw new Error('Support ticket submission is not connected in this DEMO release.'); },
+    async markSupportStatusAdmin() { throw new Error('Support ticket administration is not connected in this DEMO release.'); },
+    async replySupportMessageAdmin() { throw new Error('Support ticket administration is not connected in this DEMO release.'); },
+  });
+
+  Object.assign(teamAndReferralService, {
+    async getReferralStats(userId: string) { return supabaseRuntime.getDemoTeamStats(userId); },
+    async getTeamHierarchy() {
+      const rewardProgress: TeamRewardProgress = {
+        cumulativeTopUp: 0,
+        thresholdAmount: 0,
+        referenceRewardAmount: 0,
+        progressPercent: 0,
+        isEligibleDemo: false,
+        remainingToThreshold: 0,
+      };
+      return { members: [] as TeamMemberSummary[], rewardProgress };
+    },
+  });
+
+  Object.assign(notificationService, {
+    async listForUser() { return []; },
+    async markAsRead() {},
+    async markAllAsRead() {},
+    async listAnnouncements() { return []; },
+    async listAllAnnouncementsAdmin() { return []; },
+    async uploadBroadcastImageAdmin() { throw new Error('Broadcast uploads are not connected in this DEMO release.'); },
+    async createAnnouncementAdmin() { throw new Error('Broadcast publishing is not connected in this DEMO release.'); },
+    async toggleAnnouncementAdmin() { throw new Error('Broadcast publishing is not connected in this DEMO release.'); },
+  });
+
+  const demoMethod: PaymentMethodSetting = {
+    id: 'DEMO-NO-PAYMENTS',
+    direction: 'deposit',
+    methodName: 'DEMO CREDITS ONLY',
+    accountName: 'No payment provider connected',
+    accountNumber: 'NON-CASH DEMO',
+    instructions: 'This creates a simulated request only. No bank transfer or real payment is accepted.',
+    isEnabled: true,
+    updatedAt: new Date().toISOString(),
+  };
+  Object.assign(paymentSettingsService, {
+    async listActiveSettings() { return [demoMethod]; },
+    async listAllSettingsAdmin() { return [demoMethod]; },
+    async createMethodAdmin() { throw new Error('Payment methods are disabled in this non-cash DEMO.'); },
+    async updateMethodAdmin() { throw new Error('Payment methods are disabled in this non-cash DEMO.'); },
+  });
+
+  Object.assign(adminConfigAndAuditService, {
+    async getOverviewAdmin() { return supabaseRuntime.getAdminOverview(); },
+    async getConfig() { return supabaseRuntime.getDemoConfig(); },
+    async updateConfigAdmin() { throw new Error('Runtime payment and reward settings are disabled in this non-cash DEMO.'); },
+    async listAuditLogs() { return supabaseRuntime.listAdminAuditLogs(); },
+    async resetDemoEnvironment() { throw new Error('Demo reset is disabled.'); },
+  });
+}
+
+export const welfareService = {
+  async listStatus(userId: string) { return supabaseRuntime.listWelfareStatus(userId); },
+  async listClaims(userId: string) {
+    const claims = await supabaseRuntime.listDemoClaims(userId);
+    return claims.filter((claim) => claim.claim_type === 'welfare_5d' || claim.claim_type === 'welfare_7d');
+  },
+  async claim(ruleCode: 'welfare_5d' | 'welfare_7d') { return supabaseRuntime.claimDemoWelfare(ruleCode); },
 };
