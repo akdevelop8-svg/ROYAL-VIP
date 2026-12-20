@@ -326,7 +326,7 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
     displayName: created.displayName,
     username: created.username || undefined,
     countryCode: '+251',
-    phoneNumber: created.phone.replace(/^\\+251/, ''),
+    phoneNumber: created.phone.replace(/^\+251/, ''),
     fullPhone: created.phone,
     hasTransactionPassword: false,
     invitationCode: created.invitationCode || '',
@@ -832,6 +832,13 @@ export async function addBankMethod(_userId: string, _input: BankAccountInput): 
 }
 export async function removeBankMethod(): Promise<MaskedBankMethod[]> { return []; }
 
+
+export async function verifyCustomerPhoneAdmin(customerId: string): Promise<UserProfile> {
+  await invoke('admin-verify-phone', { customerId });
+  const profile = await getSupabaseProfile(customerId);
+  if (!profile?.phoneVerifiedAt) throw new Error('Phone verification was not confirmed.');
+  return profile;
+}
 
 export async function updateSupabaseDisplayName(userId: string, displayName: string): Promise<UserProfile> {
   await request<unknown>('profiles?id=eq.' + encodeURIComponent(userId), {
