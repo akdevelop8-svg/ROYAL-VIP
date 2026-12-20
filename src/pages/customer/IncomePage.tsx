@@ -39,12 +39,14 @@ export function IncomePage({ onNavigate }: IncomePageProps) {
 
   const loadIncomeData = async () => {
     if (!user) return;
-    const [p, l] = await Promise.all([
+    const [p, l, welfare] = await Promise.all([
       plansService.listUserPurchases(user.id),
       ledgerService.listEntriesForUser(user.id),
+      welfareService.listStatus(user.id),
     ]);
     setPurchases(p);
     setLedger(l);
+    setWelfareRules(welfare);
   };
 
   useEffect(() => {
