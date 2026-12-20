@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Crown, Eye, EyeOff, KeyRound, Lock, Phone } from 'lucide-react';
+import { AtSign, Crown, Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import { DemoEnvironmentBanner, ROYAL_LOGO_VARIANTS } from '../../components/BrandLogo';
 import { Modal } from '../../components/Modal';
 import { useAuth } from '../../hooks/useAuth';
@@ -7,15 +7,15 @@ import { useToast } from '../../hooks/useToast';
 import { authService, isSupabaseConfigured } from '../../services/demoServices';
 
 interface LoginPageProps {
-  prefillPhone?: string;
+  prefillUsername?: string;
   onNavigate: (path: string) => void;
 }
 
-export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
+export function LoginPage({ prefillUsername = '', onNavigate }: LoginPageProps) {
   const { login, loginDemoCustomer } = useAuth();
   const { showToast } = useToast();
 
-  const [identifier, setIdentifier] = useState(prefillPhone);
+  const [identifier, setIdentifier] = useState(prefillUsername);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -38,8 +38,8 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
   }, []);
 
   useEffect(() => {
-    if (prefillPhone) setIdentifier(prefillPhone);
-  }, [prefillPhone]);
+    if (prefillUsername) setIdentifier(prefillUsername);
+  }, [prefillUsername]);
 
   useEffect(() => {
     authService
@@ -57,7 +57,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
     e.preventDefault();
     setErrorMsg(null);
     if (!identifier.trim()) {
-      setErrorMsg('Enter your phone number.');
+      setErrorMsg('Enter your username.');
       return;
     }
     if (!password) {
@@ -67,7 +67,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
 
     setSubmitting(true);
     try {
-      const loggedIn = await login({ identifier, password });
+      const loggedIn = await login({ username: identifier.trim(), password });
       showToast('Signed In', 'success', loggedIn.displayName);
       onNavigate(loggedIn.role === 'admin' ? '/admin' : '/home');
     } catch (err) {
@@ -149,7 +149,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
             <div className="max-w-md mx-auto">
               <h1 className="text-xl font-extrabold text-slate-950 tracking-tight">Login</h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Enter your phone number and password
+                Enter your username and password
               </p>
 
               {errorMsg && (
@@ -164,18 +164,17 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
               <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
                 <div>
                   <label htmlFor="login-identifier" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Phone Number
+                    Username
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <AtSign className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       id="login-identifier"
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel"
+                      type="text"
+                      autoComplete="username"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="912345678"
+                      placeholder="Enter your username"
                       className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-royal-700 focus:ring-2 focus:ring-royal-700/15"
                     />
                   </div>
