@@ -26,7 +26,7 @@ type SupabaseSession = {
   token_type?: string;
   expires_in?: number;
   expires_at?: number;
-  user: { id: string; phone?: string; created_at?: string };
+  user: { id: string; phone?: string; email?: string; created_at?: string };
 };
 
 type DbProfile = {
@@ -38,6 +38,7 @@ type DbProfile = {
   referred_by_code: string | null;
   account_status: 'active' | 'restricted';
   created_at: string;
+  phone_verified_at?: string | null;
 };
 
 type DbPlan = {
@@ -244,6 +245,7 @@ function mapProfile(profile: DbProfile, role: 'customer' | 'admin' = 'customer')
     referredByCode: profile.referred_by_code || undefined,
     status: profile.account_status || 'active',
     createdAt: profile.created_at,
+    phoneVerifiedAt: profile.phone_verified_at || null,
     maskedBankMethods: [],
   };
 }
@@ -258,17 +260,21 @@ async function getRole(userId: string): Promise<'customer' | 'admin'> {
 export async function getSupabaseSession(): Promise<AuthSession | null> {
   const session = await currentSession();
   if (!session?.user?.id) return null;
-  const role = await getRole(session.user.id);
+  const profile = await getSupabaseProfile(session.user.id);
+  if (!profile?.phoneVerifiedAt || profile.status !== 'active') {
+    writeStoredSession(null);
+    return null;
+  }
   return {
     userId: session.user.id,
-    role,
+    role: profile.role,
     issuedAt: session.user.created_at || new Date().toISOString(),
   };
 }
 
 export async function getSupabaseProfile(userId: string): Promise<UserProfile | null> {
   const rows = await request<DbProfile[]>(
-    'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at&id=eq.' +
+    'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at,phone_verified_at&id=eq.' +
       encodeURIComponent(userId) + '&limit=1'
   );
   if (!rows.length) return null;
@@ -277,25 +283,59 @@ export async function getSupabaseProfile(userId: string): Promise<UserProfile | 
 }
 
 export async function registerWithSupabase(input: RegisterInput): Promise<UserProfile> {
+  assertConfigured();
   const phone = e164(input.phoneNumber, input.countryCode || '+251');
-  const response = await authFetch('signup', {
-    phone,
-    password: input.password,
-    data: {
-      display_name: 'ROYAL Member ' + phone.slice(-4),
-      invitation_code: input.invitationCode.trim(),
+  const response = await fetch(SUPABASE_URL + '/functions/v1/register-by-phone', {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY!,
+      'Content-Type': 'application/json',
     },
+    body: JSON.stringify({
+      phoneNumber: phone,
+      password: input.password,
+      invitationCode: input.invitationCode.trim(),
+    }),
   });
-  if (!response.session?.access_token || !response.user?.id) {
-    throw new Error("Supabase Auth did not return an authenticated session for this phone registration. The account may require phone confirmation or a configured phone provider. Complete the provider's confirmation step, then sign in; this app does not bypass verification.");
+  const text = await response.text();
+  let payload: {
+    user?: {
+      id: string;
+      displayName: string;
+      phone: string;
+      username: string | null;
+      invitationCode: string | null;
+      referredByCode: string | null;
+      accountStatus: 'active' | 'restricted';
+      createdAt: string;
+      phoneVerifiedAt: string | null;
+      role: 'customer' | 'admin';
+    };
+    error?: string;
+    message?: string;
+  } = {};
+  try { payload = text ? JSON.parse(text) : {}; } catch { payload = { error: text }; }
+  if (!response.ok || !payload.user) {
+    throw new Error(payload.error || payload.message || 'Unable to register.');
   }
-  const session = withExpiry(response.session as SupabaseSession);
-  writeStoredSession(session);
-  const profile = await getSupabaseProfile(response.user.id);
-  try { await authFetch('logout', undefined, session.access_token); } catch { /* sign-out cleanup is best effort */ }
-  writeStoredSession(null);
-  if (!profile) throw new Error('The profile row was not created. Please check the signup trigger and try again.');
-  return profile;
+
+  const created = payload.user;
+  return {
+    id: created.id,
+    role: 'customer',
+    displayName: created.displayName,
+    username: created.username || undefined,
+    countryCode: '+251',
+    phoneNumber: created.phone.replace(/^\\+251/, ''),
+    fullPhone: created.phone,
+    hasTransactionPassword: false,
+    invitationCode: created.invitationCode || '',
+    referredByCode: created.referredByCode || undefined,
+    status: created.accountStatus,
+    createdAt: created.createdAt,
+    phoneVerifiedAt: created.phoneVerifiedAt,
+    maskedBankMethods: [],
+  };
 }
 
 export async function loginWithSupabase(input: LoginInput): Promise<{ session: AuthSession; user: UserProfile }> {
@@ -322,6 +362,7 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
       referredByCode: string | null;
       accountStatus: 'active' | 'restricted';
       createdAt: string;
+      phoneVerifiedAt: string | null;
       role: 'customer' | 'admin';
     };
     error?: string;
@@ -346,6 +387,7 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
     referredByCode: payload.user.referredByCode || undefined,
     status: payload.user.accountStatus,
     createdAt: payload.user.createdAt,
+    phoneVerifiedAt: payload.user.phoneVerifiedAt,
     maskedBankMethods: [],
   };
   return {
@@ -365,14 +407,14 @@ export async function logoutFromSupabase(): Promise<void> {
 
 export async function changeSupabasePassword(currentPassword: string, newPassword: string): Promise<void> {
   const session = await currentSession();
-  if (!session?.access_token || !session.user?.phone) throw new Error('Please sign in again.');
+  if (!session?.access_token || (!session.user?.email && !session.user?.phone)) throw new Error('Please sign in again.');
   if (!currentPassword || !newPassword || newPassword.length < 8) {
     throw new Error('Enter your current password and a new password of at least 8 characters.');
   }
 
   // Verify the current password with Supabase Auth before changing it.
   const verified = await authFetch('token?grant_type=password', {
-    phone: session.user.phone,
+    ...(session.user.email ? { email: session.user.email } : { phone: session.user.phone }),
     password: currentPassword,
   });
   if (!verified.access_token) throw new Error('The current password could not be verified.');
@@ -642,7 +684,7 @@ export async function getWalletSummary(userId: string): Promise<WalletBalanceSum
 
 export async function getProfilesAndRoles(searchPhone?: string): Promise<UserProfile[]> {
   const q = searchPhone?.trim();
-  let path = 'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at&order=created_at.desc';
+  let path = 'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at,phone_verified_at&order=created_at.desc';
   if (q) path += '&phone_e164=ilike.*' + encodeURIComponent(q.replace(/[*,]/g, ''));
   const profiles = await request<DbProfile[]>(path);
   const roles = await request<Array<{ user_id: string; role: string }>>('user_roles?select=user_id,role');
@@ -699,7 +741,7 @@ export async function listAdminAuditLogs(): Promise<AuditLogEntry[]> {
 }
 
 export async function getCustomerDetail(customerId: string): Promise<CustomerAdminDetail> {
-  const profile = (await request<DbProfile[]>('profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at&id=eq.' + encodeURIComponent(customerId) + '&limit=1'))[0];
+  const profile = (await request<DbProfile[]>('profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at,phone_verified_at&id=eq.' + encodeURIComponent(customerId) + '&limit=1'))[0];
   if (!profile) throw new Error('Customer was not found.');
   const [roles, claims, purchases, requests, ledger, parentRows, teamRows] = await Promise.all([
     request<Array<{ role: string }>>('user_roles?select=role&user_id=eq.' + encodeURIComponent(customerId) + '&limit=1'),
