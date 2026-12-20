@@ -23,15 +23,14 @@ import type {
 import type { TeamRewardProgress, WalletBalanceSummary } from '../utils/ledgerMath';
 
 export interface RegisterInput {
-  countryCode: string;
-  phoneNumber: string;
+  nameOrUsername: string;
   password: string;
   confirmPassword: string;
   invitationCode: string;
 }
 
 export interface LoginInput {
-  identifier: string; // phone digits or +251... only
+  username: string;
   password: string;
 }
 
