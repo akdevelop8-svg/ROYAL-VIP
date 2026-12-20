@@ -346,22 +346,36 @@ export async function logoutFromSupabase(): Promise<void> {
 
 export async function changeSupabasePassword(currentPassword: string, newPassword: string): Promise<void> {
   const session = await currentSession();
-  if (!session?.access_token) throw new Error('Please sign in again.');
+  if (!session?.access_token || !session.user?.phone) throw new Error('Please sign in again.');
+  if (!currentPassword || !newPassword || newPassword.length < 8) {
+    throw new Error('Enter your current password and a new password of at least 8 characters.');
+  }
+
+  // Verify the current password with Supabase Auth before changing it.
+  const verified = await authFetch('token?grant_type=password', {
+    phone: session.user.phone,
+    password: currentPassword,
+  });
+  if (!verified.access_token) throw new Error('The current password could not be verified.');
+
   const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
     method: 'PUT',
     headers: {
       apikey: SUPABASE_KEY!,
-      Authorization: 'Bearer ' + session.access_token,
+      Authorization: 'Bearer ' + verified.access_token,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ password: newPassword }),
   });
+  const text = await response.text();
+  let payload: any = null;
+  try { payload = text ? JSON.parse(text) : null; } catch { /* non-JSON response */ }
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || 'Unable to change the password.');
+    throw new Error(payload?.message || payload?.msg || 'Unable to change the password.');
   }
-  // Supabase Auth verifies the authenticated session; the old password is intentionally not sent or stored here.
-  void currentPassword;
+  if (payload?.access_token && payload?.refresh_token && payload?.user?.id) {
+    writeStoredSession(withExpiry(payload as SupabaseSession));
+  }
 }
 
 function mapPlan(row: DbPlan): VipPlan {
@@ -553,7 +567,7 @@ async function mapRequests(rows: DbRequest[]): Promise<Array<RechargeRequest | W
   return rows.map((row) => mapRequest(row, profileMap.get(row.user_id)));
 }
 
-export export async function mapDemoRequests(rows: DbRequest[]): Promise<Array<RechargeRequest | WithdrawalRequest>> {
+export async function mapDemoRequests(rows: DbRequest[]): Promise<Array<RechargeRequest | WithdrawalRequest>> {
   return mapRequests(rows);
 }
 
