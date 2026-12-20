@@ -93,7 +93,7 @@ export interface IPlansService {
   listPlans(): Promise<VipPlan[]>;
   listUserPurchases(userId: string): Promise<PurchasedPlan[]>;
   purchasePlanDemo(userId: string, planId: string): Promise<PurchasedPlan>;
-  runNextDemoDay(userId: string): Promise<{ newDemoDay: number; entriesCreated: number; totalCredited: number }>;
+  claimDailyIncomeDemo(userId: string, purchaseId: string): Promise<{ purchase: PurchasedPlan; creditedAmount: number; nextClaimAt: string; completed: boolean }>;
   updatePlanConfigAdmin(
     adminId: string,
     planId: string,
