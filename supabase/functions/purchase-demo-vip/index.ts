@@ -68,6 +68,15 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const { data: verification, error: verificationError } = await serverClient
+    .from("profiles")
+    .select("phone_verified_at,account_status")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+  if (verificationError || !verification?.phone_verified_at || verification.account_status !== "active") {
+    return json(403, { error: "Phone verification is pending or this account is restricted." });
+  }
+
   const { data, error } = await serverClient.rpc("purchase_demo_vip_plan", {
     p_user_id: userData.user.id,
     p_plan_id: body.planId,
