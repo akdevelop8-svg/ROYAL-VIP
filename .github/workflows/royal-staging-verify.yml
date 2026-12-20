@@ -33,6 +33,11 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/purchase-demo-vip/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-set-user-role/index.ts
+          deno check --node-modules-dir=auto supabase/functions/login-by-identifier/index.ts
+          deno check --node-modules-dir=auto supabase/functions/claim-demo-benefit/index.ts
+          deno check --node-modules-dir=auto supabase/functions/submit-demo-request/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-review-demo-request/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-update-customer/index.ts
 
       - name: Production frontend build
         run: bun run build
