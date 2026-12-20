@@ -210,9 +210,9 @@ export const plansService: IPlansService = {
     });
   },
 
-  async runNextDemoDay(_userId: string) {
-    return apiFetch<{ newDemoDay: number; entriesCreated: number; totalCredited: number }>(
-      '/api/income/next-day',
+  async claimDailyIncomeDemo(_userId: string, purchaseId: string) {
+    return apiFetch<{ purchase: PurchasedPlan; creditedAmount: number; nextClaimAt: string; completed: boolean }>(
+      `/api/income/claim/${encodeURIComponent(purchaseId)}`,
       { method: 'POST' }
     );
   },
