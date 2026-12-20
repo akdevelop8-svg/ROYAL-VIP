@@ -677,10 +677,10 @@ export async function getWalletSummary(userId: string): Promise<WalletBalanceSum
   };
 }
 
-export async function getProfilesAndRoles(searchPhone?: string): Promise<UserProfile[]> {
-  const q = searchPhone?.trim();
+export async function getProfilesAndRoles(searchUsername?: string): Promise<UserProfile[]> {
+  const q = searchUsername?.trim();
   let path = 'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at,phone_verified_at&order=created_at.desc';
-  if (q) path += '&phone_e164=ilike.*' + encodeURIComponent(q.replace(/[*,]/g, ''));
+  if (q) path += '&username=ilike.*' + encodeURIComponent(q.replace(/[*,]/g, '')) + '*';
   const profiles = await request<DbProfile[]>(path);
   const roles = await request<Array<{ user_id: string; role: string }>>('user_roles?select=user_id,role');
   const roleMap = new Map(roles.map((r) => [r.user_id, r.role]));
