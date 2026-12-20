@@ -86,6 +86,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         'error',
         err instanceof Error ? err.message : 'Check your demo balance.'
       );
+      throw err;
     } finally {
       setPurchasingId(null);
     }
