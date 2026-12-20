@@ -4,7 +4,7 @@ import { DemoEnvironmentBanner, ROYAL_LOGO_VARIANTS } from '../../components/Bra
 import { Modal } from '../../components/Modal';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { authService } from '../../services/demoServices';
+import { authService, isSupabaseConfigured } from '../../services/demoServices';
 
 interface LoginPageProps {
   prefillPhone?: string;
@@ -214,6 +214,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
               </form>
 
               <div className="mt-4 pt-4 border-t border-slate-200 space-y-2.5">
+{!isSupabaseConfigured() && (
                 <button
                   type="button"
                   disabled={submitting}
@@ -223,6 +224,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
                   <Crown className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>Demo Customer Preview</span>
                 </button>
+              )}
 
                 <div className="text-center">
                   <button
@@ -238,7 +240,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
           </div>
         </div>
 
-        {adminSetupRequired && (
+        {adminSetupRequired && !isSupabaseConfigured() && (
           <div className="w-full max-w-[920px] rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <span className="text-amber-950 font-medium">
               First-run setup: Admin account <strong>{adminUsername}</strong> has no environment password configured yet.
@@ -255,7 +257,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
         )}
       </main>
 
-      <Modal
+      {!isSupabaseConfigured() && <Modal
         open={claimModalOpen}
         onClose={() => setClaimModalOpen(false)}
         title={`Initialize Admin (${adminUsername})`}
@@ -303,7 +305,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
             {claiming ? 'Saving...' : 'Save Admin Password'}
           </button>
         </form>
-      </Modal>
+      </Modal>}
     </div>
   );
 }
