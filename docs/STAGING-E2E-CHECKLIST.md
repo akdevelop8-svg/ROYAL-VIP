@@ -13,7 +13,9 @@ All checks are against the isolated `ROYAL-DEMO` project and non-cash `DEMO_CRED
 - [x] SQL test: Day 5 / Day 7 welfare eligibility and duplicate prevention.
 - [x] SQL test: demo top-up approval, withdrawal hold, rejection release, and approval without external payout.
 - [x] SQL test: customer RLS isolation and admin read access.
-- [x] Re-run automated checks: latest GitHub Actions run passed TypeScript, all seven Deno Edge Functions, frontend build, and unit tests.
+- [x] Five missing foreign-key indexes added in migration `20261220151908_add_missing_foreign_key_indexes.sql`.
+- [x] Supabase Security Advisor check completed with no security findings.
+- [x] GitHub Actions run #58 passed TypeScript, all seven Deno Edge Functions, frontend build, and unit tests.
 
 The SQL checks above were executed via Supabase SQL Editor in a transaction with synthetic test Auth users and `ROLLBACK`. They leave no demo users, claims, purchases or requests behind. The committed script is available at `supabase/tests/royal_demo_workflows_and_rls.sql`.
 
@@ -46,9 +48,14 @@ The SQL checks above were executed via Supabase SQL Editor in a transaction with
 - [ ] Confirm the audit history shows the actor, action, decision and reason.
 - [ ] Confirm support, broadcast, gift-code, bank and payout features remain disabled/not connected.
 
+## Migration reproducibility
+
+- [x] Latest additive DB migration is committed to `supabase/migrations` and matches the applied remote migration version.
+- [ ] Recover the original SQL bodies for the earlier 15 remote migrations, or create and review a complete baseline schema migration, before claiming fresh-project CLI deployment is reproducible.
+
 ## Deployment verification
 
-- [x] Latest GitHub workflow finished with TypeScript, Deno, build and unit tests green.
+- [x] Latest GitHub workflow finished successfully (run #58).
 - [x] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
 - [x] Preview deployment has Vercel SSO protection enabled; browser access requires an authorized project/team account.
 - [x] Confirmed `main` remains unchanged; the staging branch has not been merged or promoted to Production.
