@@ -203,7 +203,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     <thead>
                       <tr className="royal-shiny-navy text-white text-[11px]">
                         <th className="py-2 px-3 font-semibold">Plan</th>
-                        <th className="py-2 px-2.5 font-semibold text-right">Price</th>
+                        <th className="py-2 px-2.5 font-semibold text-right">Investment Amount</th>
                         <th className="py-2 px-2.5 font-semibold text-right">Daily</th>
                         <th className="py-2 px-2.5 font-semibold text-right">Days</th>
                         <th className="py-2 px-2.5 font-semibold text-right">Total Revenue</th>
@@ -262,10 +262,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
                                 <button
                                   type="button"
                                   disabled={!plan.isActive || limitReached || purchasingId === plan.id}
-                                  onClick={() => handleDemoPurchase(plan.id)}
+                                  onClick={() => setSelectedPlan(plan)}
                                   className="h-7 px-2.5 rounded-md royal-shiny-gold disabled:text-slate-500 text-[11px] font-bold text-slate-950 cursor-pointer disabled:cursor-not-allowed"
                                 >
-                                  {purchasingId === plan.id ? 'Buying...' : 'Buy Demo'}
+                                  View & Confirm
                                 </button>
                               </div>
                             </td>
@@ -304,8 +304,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
                         <h2 className="text-sm font-extrabold text-slate-950 truncate">{plan.name}</h2>
-                        <span className="text-xs font-extrabold tabular-nums text-slate-950 shrink-0">
-                          {formatBr(plan.price)}
+                        <span className="text-right shrink-0">
+                          <span className="block text-[9px] uppercase tracking-wide text-slate-500">Investment Amount</span>
+                          <span className="block text-xs font-extrabold tabular-nums text-slate-950">{formatBr(plan.price)}</span>
                         </span>
                       </div>
 
@@ -347,7 +348,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                         <button
                           type="button"
                           disabled={!plan.isActive || limitReached || purchasingId === plan.id}
-                          onClick={() => handleDemoPurchase(plan.id)}
+                          onClick={() => setSelectedPlan(plan)}
                           className="h-7 px-2.5 rounded-md royal-shiny-gold disabled:text-slate-500 text-[11px] font-bold text-slate-950 transition-colors cursor-pointer disabled:cursor-not-allowed"
                         >
                           {purchasingId === plan.id
@@ -356,7 +357,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                             ? 'Paused'
                             : limitReached
                             ? 'Limit'
-                            : 'Buy Demo'}
+                             : 'View & Confirm'}
                         </button>
                       </div>
                     </div>
