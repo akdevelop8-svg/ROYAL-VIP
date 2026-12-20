@@ -288,13 +288,13 @@ export interface CustomerAdminDetail {
   invitedBy: {
     id: string;
     displayName: string;
-    fullPhone: string;
+    username: string;
     invitationCode: string;
   } | null;
   teamMembers: Array<{
     userId: string;
     displayName: string;
-    fullPhone: string;
+    username: string;
     invitationCode: string;
     level: 1 | 2 | 3;
     status: AccountStatus;
