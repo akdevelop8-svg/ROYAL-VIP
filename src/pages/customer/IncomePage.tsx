@@ -3,7 +3,7 @@ import { CheckCircle2, Clock3, Crown, Filter, TrendingUp } from 'lucide-react';
 import { StatusText } from '../../components/StatusText';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { ledgerService, plansService } from '../../services/demoServices';
+import { ledgerService, plansService, welfareService } from '../../services/demoServices';
 import type { LedgerEntry, PurchasedPlan } from '../../types';
 import { formatBr, formatDateTime } from '../../utils/format';
 
@@ -35,7 +35,7 @@ export function IncomePage({ onNavigate }: IncomePageProps) {
   const [now, setNow] = useState(Date.now());
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'daily_income_credit' | 'plan_purchase_debit'>('all');
-  const [claimingPlanId, setClaimingPlanId] = useState<string | null>(null);
+  const [claimingPlanId, setClaimingPlanId] = useState<string | null>(null);\n  const [welfareRules, setWelfareRules] = useState<Awaited<ReturnType<typeof welfareService.listStatus>>>([]);\n  const [claimingWelfareCode, setClaimingWelfareCode] = useState<string | null>(null);
 
   const loadIncomeData = async () => {
     if (!user) return;
@@ -80,6 +80,24 @@ export function IncomePage({ onNavigate }: IncomePageProps) {
     }
   };
 
+  const handleWelfareClaim = async (ruleCode: 'welfare_5d' | 'welfare_7d') => {
+    if (!user || claimingWelfareCode) return;
+    setClaimingWelfareCode(ruleCode);
+    try {
+      await welfareService.claim(ruleCode);
+      const [welfare] = await Promise.all([
+        welfareService.listStatus(user.id),
+        loadIncomeData(),
+      ]);
+      setWelfareRules(welfare);
+      showToast('Welfare Check-in Saved', 'success', 'Your DEMO-only check-in was recorded. It has no cash value.');
+    } catch (err) {
+      showToast('Check-in Not Available', 'error', err instanceof Error ? err.message : 'Unable to record this check-in.');
+    } finally {
+      setClaimingWelfareCode(null);
+    }
+  };
+
   const filteredRecords = useMemo(() => {
     return ledger.filter((entry) => {
       if (typeFilter !== 'all' && entry.type !== typeFilter) return false;
@@ -98,12 +116,52 @@ export function IncomePage({ onNavigate }: IncomePageProps) {
 
   return (
     <div className="space-y-4 animate-royal-in">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-950">Welfare Check-ins</h2>
+            <p className="text-[11px] text-slate-600 mt-0.5">Day 5 and Day 7 account-age markers. These are demo activity records, not payments or income.</p>
+          </div>
+          <span className="text-[10px] font-bold rounded-full border border-amber-300 bg-amber-50 text-amber-900 px-2 py-1">DEMO ONLY · NO CASH VALUE</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {welfareRules.map((rule) => (
+            <article key={rule.code} className="rounded-xl border border-slate-200 p-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-950">{rule.title}</h3>
+                {rule.claimedAt ? (
+                  <span className="text-[10px] font-bold text-emerald-700 inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Claimed</span>
+                ) : rule.isEligible ? (
+                  <span className="text-[10px] font-bold text-amber-800">Ready</span>
+                ) : (
+                  <span className="text-[10px] font-semibold text-slate-500">Locked</span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-600">Available after {rule.eligibilityDays} full days from registration.</p>
+              {rule.claimedAt ? (
+                <p className="text-[11px] text-slate-500">Recorded {formatDateTime(rule.claimedAt)} · no credit or payout issued.</p>
+              ) : (
+                <p className="text-[11px] text-slate-500">Eligible from {formatDateTime(rule.eligibleAt)}.</p>
+              )}
+              <button
+                type="button"
+                disabled={!rule.isEligible || claimingWelfareCode !== null}
+                onClick={() => handleWelfareClaim(rule.code)}
+                className="h-9 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
+              >
+                {claimingWelfareCode === rule.code ? 'Recording...' : rule.claimedAt ? 'Already Recorded' : rule.isEligible ? 'Record Demo Check-in' : 'Not Yet Available'}
+              </button>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="rounded-xl royal-shiny-navy text-white p-4 border border-amber-400/35">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-amber-300">MANUAL DEMO CLAIMS</p>
             <h1 className="text-xl font-extrabold mt-1">Income</h1>
-            <p className="text-xs text-slate-300 mt-1">Each active plan can be claimed once every 24 hours.</p>
+            <p className="text-xs text-slate-300 mt-1">Each active plan has one manual DEMO claim every 24 hours. Credits cannot be exchanged or withdrawn.</p>
           </div>
           <div className="rounded-lg bg-white/10 border border-white/15 px-4 py-2">
             <p className="text-[10px] text-slate-300">Total virtual demo credits</p>
