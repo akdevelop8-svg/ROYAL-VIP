@@ -29,7 +29,7 @@ The project has 10 RLS-protected public tables:
 - `demo_claims`: one-time welfare and per-purchase manual VIP claims.
 - `demo_requests`: pending / approved / rejected demo top-up and withdrawal requests.
 
-RLS is enabled on all exposed tables. Grants are column/table limited. Role checks call `private.is_royal_admin()` in the non-exposed `private` schema, which reads database-managed `user_roles`, not client-editable user metadata. Clients cannot edit roles, wallet balances, ledger rows, claims or request approvals.
+RLS is enabled on all exposed tables. Grants are column/table limited. Role checks call `private.is_royal_admin()` in the non-exposed `private` schema, which reads database-managed `user_roles`, not client-editable user metadata. Customers can read only their own wallet balance. Admins can review customer profiles, request statuses, transaction ledger entries and audit history, but cannot read customer rows from `demo_wallets`. Clients cannot edit roles, wallet balances, ledger rows, claims or request approvals.
 
 ## Auth roles and provisioning
 
