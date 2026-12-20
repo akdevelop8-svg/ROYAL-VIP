@@ -77,6 +77,7 @@ export interface PurchasedPlan {
   totalDemoCredited: number;
   status: 'active' | 'completed';
   purchasedAt: string;
+  lastClaimAt?: string | null;
   lastCreditedDemoDay: number;
 }
 
