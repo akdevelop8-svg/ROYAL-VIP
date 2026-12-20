@@ -2,17 +2,13 @@ import React, { useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Bell,
-  BookOpenCheck,
   ClipboardList,
-  Crown,
-  Gift,
-  Headphones,
+  CreditCard,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
-  Network,
-  Settings,
+  MessageSquareWarning,
   Users,
   X,
 } from 'lucide-react';
@@ -22,34 +18,26 @@ import { useAuth } from '../hooks/useAuth';
 export type AdminSectionId =
   | 'overview'
   | 'customers'
-  | 'plans'
-  | 'recharges'
+  | 'deposits'
   | 'withdrawals'
-  | 'transactions'
-  | 'teams'
-  | 'gift-codes'
-  | 'announcements'
-  | 'support'
-  | 'audit-logs'
-  | 'config';
+  | 'feedback'
+  | 'broadcasts'
+  | 'payment-settings'
+  | 'audit-logs';
 
 export const ADMIN_SECTIONS: {
   id: AdminSectionId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'customers', label: 'Customers', icon: Users },
-  { id: 'plans', label: 'VIP Plans', icon: Crown },
-  { id: 'recharges', label: 'Recharges', icon: ArrowDownToLine },
-  { id: 'withdrawals', label: 'Withdrawals', icon: ArrowUpFromLine },
-  { id: 'transactions', label: 'Transactions', icon: BookOpenCheck },
-  { id: 'teams', label: 'Teams', icon: Network },
-  { id: 'gift-codes', label: 'Gift Codes', icon: Gift },
-  { id: 'announcements', label: 'Notices', icon: Bell },
-  { id: 'support', label: 'Support', icon: Headphones },
-  { id: 'audit-logs', label: 'Audit Logs', icon: ClipboardList },
-  { id: 'config', label: 'Config', icon: Settings },
+  { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+  { id: 'customers', label: 'Customer Management', icon: Users },
+  { id: 'deposits', label: 'Deposit Requests', icon: ArrowDownToLine },
+  { id: 'withdrawals', label: 'Withdrawal Requests', icon: ArrowUpFromLine },
+  { id: 'feedback', label: 'Feedback and Complaints', icon: MessageSquareWarning },
+  { id: 'broadcasts', label: 'Broadcast Messages', icon: Megaphone },
+  { id: 'payment-settings', label: 'Payment Settings', icon: CreditCard },
+  { id: 'audit-logs', label: 'Admin Activity/Audit Log', icon: ClipboardList },
 ];
 
 interface AdminLayoutProps {
@@ -69,8 +57,8 @@ export function AdminLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeLabel =
-    ADMIN_SECTIONS.find((s) => s.id === activeSection)?.label || 'Overview';
-  const adminLabel = user?.username || user?.displayName || 'Administrator';
+    ADMIN_SECTIONS.find((s) => s.id === activeSection)?.label || 'Dashboard Overview';
+  const adminLabel = user?.username || user?.displayName || 'Zentro';
 
   const handleSignOut = async () => {
     await logout();
@@ -82,8 +70,8 @@ export function AdminLayout({
       <DemoEnvironmentBanner />
 
       <div className="flex-1 flex">
-        {/* Compact Desktop Sidebar */}
-        <aside className="hidden lg:flex w-56 bg-white border-r border-slate-200 flex-col justify-between shrink-0">
+        {/* Desktop Sidebar with Exact 8 Admin Navigation Sections */}
+        <aside className="hidden lg:flex w-64 bg-white border-r border-slate-200 flex-col justify-between shrink-0">
           <div>
             <div className="px-4 py-3 border-b border-slate-200 flex items-center gap-2.5">
               <img
@@ -100,7 +88,7 @@ export function AdminLayout({
               </div>
             </div>
 
-            <nav aria-label="Admin sections" className="p-2.5 space-y-0.5">
+            <nav aria-label="Admin sections" className="p-2.5 space-y-1">
               {ADMIN_SECTIONS.map((sec) => {
                 const Icon = sec.icon;
                 const active = activeSection === sec.id;
@@ -109,13 +97,13 @@ export function AdminLayout({
                     key={sec.id}
                     type="button"
                     onClick={() => onSelectSection(sec.id)}
-                    className={`w-full h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left ${
+                    className={`w-full min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer text-left ${
                       active
                         ? 'royal-shiny-navy text-white'
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-amber-300' : 'text-slate-500'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-300' : 'text-slate-500'}`} />
                     <span className="truncate">{sec.label}</span>
                   </button>
                 );
@@ -124,9 +112,9 @@ export function AdminLayout({
           </div>
 
           <div className="p-2.5 border-t border-slate-200 space-y-2">
-            <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-              <p className="font-semibold text-slate-950 truncate">{user?.displayName}</p>
-              <p className="text-[10px] text-slate-500 truncate">{adminLabel}</p>
+            <div className="px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              <p className="font-semibold text-slate-950 truncate">{user?.displayName || 'Administrator'}</p>
+              <p className="text-[10px] text-royal-800 font-semibold truncate">Signed in as {adminLabel}</p>
             </div>
             <button
               type="button"
@@ -186,7 +174,7 @@ export function AdminLayout({
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="w-68 bg-white h-full p-3.5 overflow-y-auto flex flex-col justify-between"
+            className="w-72 bg-white h-full p-3.5 overflow-y-auto flex flex-col justify-between"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
@@ -201,7 +189,7 @@ export function AdminLayout({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <nav className="space-y-0.5">
+              <nav className="space-y-1">
                 {ADMIN_SECTIONS.map((sec) => {
                   const Icon = sec.icon;
                   const active = activeSection === sec.id;
@@ -218,7 +206,7 @@ export function AdminLayout({
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span>{sec.label}</span>
+                      <span className="truncate">{sec.label}</span>
                     </button>
                   );
                 })}

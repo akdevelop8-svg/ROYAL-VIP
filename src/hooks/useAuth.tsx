@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { AuthSession, UserProfile, UserRole } from '../types';
+import type { AuthSession, UserProfile } from '../types';
 import type { WalletBalanceSummary } from '../utils/ledgerMath';
 import { authService, notificationService, userProfileService, walletService } from '../services/demoServices';
 import type { LoginInput, RegisterInput, WithdrawalSecurityStatus } from '../services/interfaces';
@@ -13,7 +13,7 @@ interface AuthContextValue {
   isLoading: boolean;
   refreshUserState: () => Promise<void>;
   login: (input: LoginInput) => Promise<UserProfile>;
-  loginDemoRole: (role: UserRole) => Promise<UserProfile>;
+  loginDemoCustomer: () => Promise<UserProfile>;
   registerCustomer: (input: RegisterInput) => Promise<UserProfile>;
   logout: () => Promise<void>;
 }
@@ -55,9 +55,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUnreadNotifications(0);
       return;
     }
+
     const profile = await userProfileService.getById(activeSession.userId);
     setUser(profile);
-    if (profile) {
+    if (!profile) {
+      setWallet(EMPTY_WALLET);
+      setSecurityStatus(EMPTY_SECURITY);
+      setUnreadNotifications(0);
+      return;
+    }
+
+    if (profile.role === 'customer') {
       const [bal, notifications, secStatus] = await Promise.all([
         walletService.getBalanceSummary(profile.id),
         notificationService.listForUser(profile.id),
@@ -66,6 +74,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setWallet(bal);
       setSecurityStatus(secStatus);
       setUnreadNotifications(notifications.filter((n) => !n.isRead).length);
+    } else {
+      setWallet(EMPTY_WALLET);
+      setSecurityStatus(EMPTY_SECURITY);
+      setUnreadNotifications(0);
     }
   }, []);
 
@@ -83,8 +95,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshUserState]);
 
+  const clearAnnouncementDismissals = () => {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith('royal_ann_dismissed_')) {
+          sessionStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const login = useCallback(
     async (input: LoginInput) => {
+      clearAnnouncementDismissals();
       const result = await authService.login(input);
       await refreshUserState();
       return result.user;
@@ -92,20 +118,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refreshUserState]
   );
 
-  const loginDemoRole = useCallback(
-    async (role: UserRole) => {
-      const result = await authService.loginDemoRole(role);
-      await refreshUserState();
-      return result.user;
-    },
-    [refreshUserState]
-  );
+  const loginDemoCustomer = useCallback(async () => {
+    clearAnnouncementDismissals();
+    const result = await authService.loginDemoCustomer();
+    await refreshUserState();
+    return result.user;
+  }, [refreshUserState]);
 
   const registerCustomer = useCallback(async (input: RegisterInput) => {
     return authService.registerCustomer(input);
   }, []);
 
   const logout = useCallback(async () => {
+    clearAnnouncementDismissals();
     await authService.logout();
     setSession(null);
     setUser(null);
@@ -125,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         refreshUserState,
         login,
-        loginDemoRole,
+        loginDemoCustomer,
         registerCustomer,
         logout,
       }}

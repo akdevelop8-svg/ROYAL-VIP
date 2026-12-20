@@ -3,8 +3,12 @@ import { ArrowUpFromLine, BookOpenCheck, Clock, Eye, EyeOff, Landmark, Lock } fr
 import { StatusText } from '../../components/StatusText';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { adminConfigAndAuditService, demoRequestsService } from '../../services/demoServices';
-import type { DemoConfig } from '../../types';
+import {
+  adminConfigAndAuditService,
+  demoRequestsService,
+  paymentSettingsService,
+} from '../../services/demoServices';
+import type { DemoConfig, PaymentMethodSetting } from '../../types';
 import { formatBr } from '../../utils/format';
 import { calculateWithdrawalBreakdown, isWithinWithdrawalWindow } from '../../utils/ledgerMath';
 import { validateTransactionPin, validateWithdrawalForm } from '../../utils/validation';
@@ -18,6 +22,7 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
   const { showToast } = useToast();
 
   const [config, setConfig] = useState<DemoConfig | null>(null);
+  const [withdrawalMethods, setWithdrawalMethods] = useState<PaymentMethodSetting[]>([]);
   const [amountInput, setAmountInput] = useState('');
   const [transactionPin, setTransactionPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -25,7 +30,6 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Enforce withdrawal guard: redirect if bank account or transaction password is missing
   useEffect(() => {
     if (isLoading || !user) return;
     if (!securityStatus.hasBankAccount) {
@@ -38,7 +42,13 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
   }, [isLoading, user, securityStatus.hasBankAccount, securityStatus.hasTransactionPassword, onNavigate]);
 
   useEffect(() => {
-    adminConfigAndAuditService.getConfig().then(setConfig);
+    Promise.all([
+      adminConfigAndAuditService.getConfig(),
+      paymentSettingsService.listActiveSettings(),
+    ]).then(([cfg, settings]) => {
+      setConfig(cfg);
+      setWithdrawalMethods(settings.filter((s) => s.direction === 'withdrawal' && s.isEnabled));
+    });
   }, []);
 
   useEffect(() => {
@@ -56,12 +66,24 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
   const feeRate = config?.withdrawalFeeRate ?? 0.15;
   const parsedAmount = Number(amountInput) || 0;
   const breakdown = calculateWithdrawalBreakdown(parsedAmount, feeRate);
-  const windowOpenNow = config ? isWithinWithdrawalWindow(new Date(), config) : true;
+
+  const effectiveStartHour = user.customWithdrawStartHour ?? config?.withdrawalWindowStartHour ?? 5;
+  const effectiveEndHour = user.customWithdrawEndHour ?? config?.withdrawalWindowEndHour ?? 17;
+  const hoursLabel = `${String(effectiveStartHour).padStart(2, '0')}:00–${String(effectiveEndHour).padStart(2, '0')}:00`;
+  const windowOpenNow = isWithinWithdrawalWindow(new Date(), {
+    withdrawalWindowStartHour: effectiveStartHour,
+    withdrawalWindowEndHour: effectiveEndHour,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setErrorMsg(null);
+
+    if (withdrawalMethods.length === 0) {
+      setErrorMsg('Withdrawals are currently paused by Payment Settings.');
+      return;
+    }
 
     const amountCheck = validateWithdrawalForm(parsedAmount, minWithdrawal, wallet.availableBalance);
     if (!amountCheck.valid) return setErrorMsg(amountCheck.error!);
@@ -86,7 +108,7 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
         `${created.id} · Net ${formatBr(created.netAmount)} pending review.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit demo withdrawal.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit withdrawal.');
     } finally {
       setSubmitting(false);
     }
@@ -97,8 +119,10 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
       <section className="lg:col-span-7 royal-shiny-card rounded-xl border border-slate-200 p-4 space-y-3.5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-lg font-extrabold text-slate-950 tracking-tight">Demo Withdraw</h1>
-            <p className="text-[11px] text-slate-500">Synthetic withdrawal simulator</p>
+            <h1 className="text-lg font-extrabold text-slate-950 tracking-tight">Withdraw Funds</h1>
+            <p className="text-[11px] text-slate-500">
+              Active Channel: {withdrawalMethods.map((m) => m.methodName).join(', ') || 'Unavailable'}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-[11px] text-slate-500">Available Balance</p>
@@ -148,7 +172,7 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
               </span>
             </div>
             <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-sm">
-              <span className="font-bold text-slate-950">Estimated Net (Demo)</span>
+              <span className="font-bold text-slate-950">Estimated Net Payout</span>
               <span className="font-extrabold text-royal-900 tabular-nums">
                 {formatBr(breakdown.netAmount, true)}
               </span>
@@ -158,7 +182,7 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
           <div>
             <div className="flex items-center justify-between mb-1">
               <label htmlFor="withdraw-bank" className="text-xs font-semibold text-slate-700">
-                Masked Bank Account
+                Registered Payout Account
               </label>
               <button
                 type="button"
@@ -209,7 +233,7 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || withdrawalMethods.length === 0}
             className="w-full h-9 rounded-lg royal-shiny-gold disabled:text-slate-500 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <ArrowUpFromLine className="w-3.5 h-3.5" />
@@ -237,14 +261,25 @@ export function WithdrawPage({ onNavigate }: WithdrawPageProps) {
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-slate-500">Hours</p>
-              <p className="font-bold text-slate-900 mt-0.5 tabular-nums">05:00–17:00</p>
+              <p className="text-[11px] text-slate-500">Processing Window</p>
+              <p className="font-bold text-slate-900 mt-0.5 tabular-nums">{hoursLabel}</p>
             </div>
           </div>
 
-          <div className="rounded-lg border border-royal-200 bg-royal-50/60 p-2.5 flex items-center gap-2 text-xs text-royal-950">
-            <Clock className="w-3.5 h-3.5 text-royal-700 shrink-0" />
-            <span>{windowOpenNow ? 'Window open now.' : 'Outside 05:00–17:00; queued for review.'}</span>
+          <div className="rounded-lg border border-royal-200 bg-royal-50/60 p-2.5 flex items-start gap-2 text-xs text-royal-950">
+            <Clock className="w-3.5 h-3.5 text-royal-700 shrink-0 mt-0.5" />
+            <div>
+              <span>
+                {windowOpenNow
+                  ? `Processing window open now (${hoursLabel}).`
+                  : `Outside ${hoursLabel}; queued for next review.`}
+              </span>
+              {user.customWithdrawNote && (
+                <p className="text-[11px] text-royal-800 font-semibold mt-0.5">
+                  Note: {user.customWithdrawNote}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="pt-2 border-t border-slate-100 space-y-1.5 text-xs">

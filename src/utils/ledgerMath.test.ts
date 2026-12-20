@@ -94,7 +94,7 @@ test('calculateWithdrawalBreakdown computes 15% demo fee and net amount accurate
   assert.equal(minBreakdown.netAmount, 119);
 });
 
-test('validatePlanMath detects Royal VIP 4 discrepancy without modifying supplied values', () => {
+test('validatePlanMath confirms Royal VIP 4 at 60,000 ETB and flags arbitrary discrepancies', () => {
   const vip1 = validatePlanMath({
     name: 'Royal VIP 1',
     dailyIncome: 80,
@@ -106,14 +106,23 @@ test('validatePlanMath detects Royal VIP 4 discrepancy without modifying supplie
 
   const vip4 = validatePlanMath({
     name: 'Royal VIP 4',
-    dailyIncome: 100,
+    dailyIncome: 1000,
     daysOfIncome: 60,
     totalRevenue: 60000,
   });
-  assert.equal(vip4.isConsistent, false);
-  assert.equal(vip4.expectedTotalRevenue, 6000);
+  assert.equal(vip4.isConsistent, true);
+  assert.equal(vip4.expectedTotalRevenue, 60000);
   assert.equal(vip4.suppliedTotalRevenue, 60000);
-  assert.ok(vip4.discrepancyNote?.includes('Royal VIP 4'));
+  assert.equal(vip4.discrepancyNote, null);
+
+  const customMismatch = validatePlanMath({
+    name: 'Custom Plan',
+    dailyIncome: 50,
+    daysOfIncome: 10,
+    totalRevenue: 900,
+  });
+  assert.equal(customMismatch.isConsistent, false);
+  assert.ok(customMismatch.discrepancyNote?.includes('Custom Plan'));
 });
 
 test('isWithinWithdrawalWindow respects authoritative 05:00-17:00 schedule', () => {

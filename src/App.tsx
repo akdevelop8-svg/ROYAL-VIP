@@ -19,7 +19,7 @@ import { TransactionHistoryPage } from './pages/customer/TransactionHistoryPage'
 import { WithdrawPage } from './pages/customer/WithdrawPage';
 
 function AppRouter() {
-  const { user, isLoading, loginDemoRole } = useAuth();
+  const { user, isLoading, loginDemoCustomer } = useAuth();
   const [locationState, setLocationState] = useState(() => ({
     pathname: typeof window !== 'undefined' ? window.location.pathname : '/login',
     search: typeof window !== 'undefined' ? window.location.search : '',
@@ -46,9 +46,9 @@ function AppRouter() {
   useEffect(() => {
     const params = new URLSearchParams(locationState.search);
     if (!isLoading && !user && params.get('autostart') === '1') {
-      loginDemoRole('customer').then(() => navigate('/home'));
+      loginDemoCustomer().then(() => navigate('/home'));
     }
-  }, [isLoading, user, locationState.search, loginDemoRole, navigate]);
+  }, [isLoading, user, locationState.search, loginDemoCustomer, navigate]);
 
   if (isLoading) {
     return (

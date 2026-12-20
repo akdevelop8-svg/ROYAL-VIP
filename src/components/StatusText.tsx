@@ -28,6 +28,15 @@ export function StatusText({ status, label }: StatusTextProps) {
     );
   }
 
+  if (normalized === 'read') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-royal-800 whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+        <span>{display}</span>
+      </span>
+    );
+  }
+
   if (normalized === 'rejected' || normalized === 'restricted' || normalized === 'inactive' || normalized === 'discrepancy') {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 whitespace-nowrap">

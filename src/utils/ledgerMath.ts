@@ -115,7 +115,6 @@ export interface PlanMathValidation {
 
 /**
  * Validates whether Daily Income * Days of Income equals Total Revenue.
- * Used to flag Royal VIP 4 (100 * 60 = 6,000 vs supplied 60,000) without silently altering it.
  */
 export function validatePlanMath(plan: Pick<VipPlan, 'name' | 'dailyIncome' | 'daysOfIncome' | 'totalRevenue'>): PlanMathValidation {
   const expectedTotalRevenue = roundCurrency(plan.dailyIncome * plan.daysOfIncome);

@@ -49,10 +49,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
       const activeAnn = annList.find((a) => a.isActive) || null;
       setAnnouncement(activeAnn);
 
-      const params = new URLSearchParams(window.location.search);
-      const autostart = params.get('autostart') === '1';
       const dismissedKey = `royal_ann_dismissed_${user.id}`;
-      if (activeAnn && !autostart && !sessionStorage.getItem(dismissedKey)) {
+      if (activeAnn && !sessionStorage.getItem(dismissedKey)) {
         setShowAnnouncement(true);
       }
     } finally {
@@ -374,6 +372,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
         open={showAnnouncement}
         announcement={announcement}
         onClose={handleCloseAnnouncement}
+        onAcknowledge={handleCloseAnnouncement}
+        onNavigate={onNavigate}
+        onViewVipPlans={() => {
+          document.getElementById('vip-plans-heading')?.scrollIntoView({ behavior: 'smooth' });
+        }}
       />
 
       <PlanDetailModal

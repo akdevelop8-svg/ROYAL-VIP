@@ -96,6 +96,16 @@ export function NotificationsPage() {
                     </div>
                     <h2 className="text-sm font-bold text-slate-950">{n.title}</h2>
                     <p className="text-xs text-slate-700 leading-relaxed">{n.body}</p>
+                    {n.imageUrl && (
+                      <div className="pt-2">
+                        <img
+                          src={n.imageUrl}
+                          alt={n.title}
+                          referrerPolicy="no-referrer"
+                          className="max-h-48 w-auto rounded-xl border border-slate-200 object-cover"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {!n.isRead && (
