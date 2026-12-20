@@ -127,6 +127,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
         onOpenNotice={() => setShowAnnouncement(true)}
       />
 
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] sm:text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold">ROYAL STAGING · DEMO ONLY</span>
+        <span>All balances are synthetic DEMO_CREDIT with no cash value. No deposits, investments or payouts are processed.</span>
+      </div>
+
       {/* 2. Compact Shiny Quick Actions */}
       <section aria-label="Quick actions" className="grid grid-cols-4 gap-2 sm:gap-3">
         {quickActions.map((item) => {
@@ -204,10 +209,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     <thead>
                       <tr className="royal-shiny-navy text-white text-[11px]">
                         <th className="py-2 px-3 font-semibold">Plan</th>
-                        <th className="py-2 px-2.5 font-semibold text-right">Investment Amount</th>
-                        <th className="py-2 px-2.5 font-semibold text-right">Daily</th>
-                        <th className="py-2 px-2.5 font-semibold text-right">Days</th>
-                        <th className="py-2 px-2.5 font-semibold text-right">Total Revenue</th>
+                        <th className="py-2 px-2.5 font-semibold text-right">Plan Price (DEMO_CREDIT)</th>
+                        <th className="py-2 px-2.5 font-semibold text-right">Daily Demo Credit</th>
+                        <th className="py-2 px-2.5 font-semibold text-right">Duration</th>
+                        <th className="py-2 px-2.5 font-semibold text-right">Maximum Demo Credits</th>
                         <th className="py-2 px-2.5 font-semibold text-right">Commission</th>
                         <th className="py-2 px-2.5 font-semibold text-center">Limit</th>
                         <th className="py-2 px-2.5 font-semibold text-right">Reward</th>
@@ -242,14 +247,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
                             <td className="py-1.5 px-2.5 text-right tabular-nums font-bold text-amber-700">
                               {formatBr(plan.totalRevenue)}
                             </td>
-                            <td className="py-1.5 px-2.5 text-right tabular-nums text-slate-700">
-                              {formatBr(plan.commission)}
+                            <td className="py-1.5 px-2.5 text-right text-[10px] text-slate-500">
+                              Disabled in DEMO
                             </td>
                             <td className="py-1.5 px-2.5 text-center tabular-nums text-slate-700">
                               {owned}/{plan.purchaseRestriction}
                             </td>
-                            <td className="py-1.5 px-2.5 text-right tabular-nums font-semibold text-royal-800">
-                              {formatBr(plan.purchaseReward)}
+                            <td className="py-1.5 px-2.5 text-right text-[10px] text-slate-500">
+                              Disabled in DEMO
                             </td>
                             <td className="py-1.5 px-3 text-right">
                               <div className="inline-flex items-center gap-1.5">
@@ -306,35 +311,33 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
                         <h2 className="text-sm font-extrabold text-slate-950 truncate">{plan.name}</h2>
                         <span className="text-right shrink-0">
-                          <span className="block text-[9px] uppercase tracking-wide text-slate-500">Investment Amount</span>
+                          <span className="block text-[9px] uppercase tracking-wide text-slate-500">Plan Price · DEMO_CREDIT</span>
                           <span className="block text-xs font-extrabold tabular-nums text-slate-950">{formatBr(plan.price)}</span>
                         </span>
                       </div>
 
                       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                         <div className="flex items-center justify-between">
-                          <dt className="text-slate-500">Daily</dt>
+                          <dt className="text-slate-500">Daily Demo Credit</dt>
                           <dd className="font-bold text-royal-800 tabular-nums">
                             {formatBr(plan.dailyIncome)}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between">
-                          <dt className="text-slate-500">Days</dt>
+                          <dt className="text-slate-500">Duration</dt>
                           <dd className="font-bold text-slate-900 tabular-nums">
                             {plan.daysOfIncome}d
                           </dd>
                         </div>
                         <div className="flex items-center justify-between">
-                          <dt className="text-slate-500">Revenue</dt>
+                          <dt className="text-slate-500">Maximum Demo Credits</dt>
                           <dd className="font-bold text-amber-700 tabular-nums">
                             {formatBr(plan.totalRevenue)}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between">
-                          <dt className="text-slate-500">Reward</dt>
-                          <dd className="font-bold text-royal-800 tabular-nums">
-                            {formatBr(plan.purchaseReward)}
-                          </dd>
+                          <dt className="text-slate-500">Commission / Reward</dt>
+                          <dd className="font-semibold text-slate-500">Disabled in DEMO</dd>
                         </div>
                       </dl>
 
