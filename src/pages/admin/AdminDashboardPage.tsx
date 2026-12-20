@@ -236,11 +236,11 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
         user.id,
         id,
         decision,
-        reason || 'Deposit verified and approved'
+        reason || 'DEMO credit request reviewed and approved; no cash received'
       );
       await loadAllAdminData();
       showToast(
-        `Deposit ${decision === 'approved' ? 'Approved' : 'Rejected'}`,
+        `Demo Credit Request ${decision === 'approved' ? 'Approved' : 'Rejected'}`,
         decision === 'approved' ? 'success' : 'info',
         id
       );
@@ -268,7 +268,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       );
       await loadAllAdminData();
       showToast(
-        `Withdrawal ${decision.charAt(0).toUpperCase() + decision.slice(1)}`,
+        `Demo Withdrawal Request ${decision.charAt(0).toUpperCase() + decision.slice(1)}`,
         decision === 'rejected' ? 'info' : 'success',
         id
       );
@@ -681,14 +681,14 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           </section>
         )}
 
-        {/* 3. DEPOSIT REQUESTS */}
+        {/* 3. DEMO CREDIT REQUESTS */}
         {section === 'deposits' && (
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 className="text-xl font-extrabold text-slate-950">Deposit Requests</h1>
-                <p className="text-xs text-slate-500">
-                  Inspect payment receipt images, approve once (atomic wallet credit), or reject with a required reason.
+                <h1 className="text-xl font-extrabold text-slate-950">Demo Credit Requests</h1>
+                <p className="text-xs text-slate-600">
+                  Review synthetic top-up requests. Approval adds non-redeemable DEMO_CREDIT only; it does not confirm or receive a bank payment.
                 </p>
               </div>
               <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 self-start">
@@ -707,95 +707,59 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               </div>
             </div>
 
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+              DEMO ONLY — no payment provider, receipt verification or external funds are connected.
+            </div>
+
             {filteredDeposits.length === 0 ? (
-              <p className="text-xs text-slate-500 py-8 text-center">No deposit requests match this filter.</p>
+              <p className="text-xs text-slate-500 py-8 text-center">No demo credit requests match this filter.</p>
             ) : (
               <div className="space-y-3">
                 {filteredDeposits.map((r) => (
-                  <div
-                    key={r.id}
-                    className="rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      {r.attachmentUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setInspectedImage({ url: r.attachmentUrl!, title: `Deposit Receipt · ${r.id}` })}
-                          className="shrink-0 rounded-xl overflow-hidden border border-slate-200 hover:border-amber-400 cursor-pointer"
-                          title="Inspect receipt image"
-                        >
-                          <img
-                            src={r.attachmentUrl}
-                            alt={`Receipt ${r.id}`}
-                            className="w-16 h-16 object-cover"
-                          />
-                        </button>
-                      )}
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="font-extrabold text-base text-slate-950 tabular-nums">
-                            {formatBr(r.amount)}
-                          </span>
-                          <StatusText status={r.status} />
-                          <span className="text-xs text-slate-500 tabular-nums">{r.id}</span>
-                        </div>
-                        <p className="text-xs text-slate-700">
-                          <strong>{r.userDisplayName}</strong> ({r.userPhone}) · Ref:{' '}
-                          <span className="font-semibold tabular-nums">{r.referenceNumber}</span>
-                        </p>
-                        <p className="text-xs text-slate-600">
-                          Method: <strong>{r.paymentMethodName || 'CBE'}</strong>
-                          {r.paymentAccountNumber ? ` · Account: ${r.paymentAccountName || ''} (${r.paymentAccountNumber})` : ''}
-                        </p>
-                        <p className="text-[11px] text-slate-500 tabular-nums">
-                          Submitted: {formatDateTime(r.submittedAt)}
-                          {r.reviewReason ? ` · Note: ${r.reviewReason}` : ''}
-                        </p>
+                  <div key={r.id} className="rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="font-extrabold text-base text-slate-950 tabular-nums">{formatBr(r.amount)} DEMO_CREDIT</span>
+                        <StatusText status={r.status} />
+                        <span className="text-xs text-slate-500 tabular-nums">{r.id}</span>
                       </div>
+                      <p className="text-xs text-slate-700">
+                        <strong>{r.userDisplayName}</strong> ({r.userPhone}) · Reference note: <span className="font-semibold tabular-nums">{r.referenceNumber}</span>
+                      </p>
+                      <p className="text-xs text-slate-600">Synthetic demo request — no payment was received.</p>
+                      <p className="text-[11px] text-slate-500 tabular-nums">
+                        Submitted: {formatDateTime(r.submittedAt)}{r.reviewReason ? ` · Review note: ${r.reviewReason}` : ''}
+                      </p>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                      {r.attachmentUrl && (
+                    {r.status === 'pending' && (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                        <input
+                          type="text"
+                          aria-label={`Review reason for demo credit request ${r.id}`}
+                          value={reviewReasons[r.id] || ''}
+                          onChange={(e) => setReviewReasons((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          placeholder="Reason (required to reject)"
+                          className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                        />
                         <button
                           type="button"
-                          onClick={() => setInspectedImage({ url: r.attachmentUrl!, title: `Deposit Receipt · ${r.id}` })}
-                          className="min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          onClick={() => handleReviewDeposit(r.id, 'approved')}
+                          className="min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5 text-royal-800" />
-                          <span>Inspect Receipt</span>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Approve Demo Credits</span>
                         </button>
-                      )}
-                      {r.status === 'pending' && (
-                        <>
-                          <input
-                            type="text"
-                            aria-label={`Review or rejection reason for deposit ${r.id}`}
-                            value={reviewReasons[r.id] || ''}
-                            onChange={(e) =>
-                              setReviewReasons((prev) => ({ ...prev, [r.id]: e.target.value }))
-                            }
-                            placeholder="Reason (required to reject)"
-                            className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleReviewDeposit(r.id, 'approved')}
-                            className="min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Approve</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleReviewDeposit(r.id, 'rejected')}
-                            className="min-h-[38px] px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Reject</span>
-                          </button>
-                        </>
-                      )}
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => handleReviewDeposit(r.id, 'rejected')}
+                          className="min-h-[38px] px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Reject</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -803,18 +767,18 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           </section>
         )}
 
-        {/* 4. WITHDRAWAL REQUESTS */}
+        {/* 4. DEMO CREDIT WITHDRAWAL REQUESTS */}
         {section === 'withdrawals' && (
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 className="text-xl font-extrabold text-slate-950">Withdrawal Requests</h1>
-                <p className="text-xs text-slate-500">
-                  Server verifies held balance sufficiency automatically without exposing numeric balances. Set scheduled processing times, complete payouts, or reject with reversal.
+                <h1 className="text-xl font-extrabold text-slate-950">Demo Credit Withdrawal Requests</h1>
+                <p className="text-xs text-slate-600">
+                  Approve or reject synthetic DEMO_CREDIT requests. Approval deducts demo credits only; no money, bank transfer or external payout is made.
                 </p>
               </div>
               <div className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 self-start">
-                {(['all', 'pending', 'approved', 'completed', 'rejected'] as const).map((tab) => (
+                {(['all', 'pending', 'approved', 'rejected'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -829,88 +793,46 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               </div>
             </div>
 
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+              DEMO ONLY — no bank account, payment API, CBE, Telebirr or external payout is involved.
+            </div>
+
             {filteredWithdrawals.length === 0 ? (
-              <p className="text-xs text-slate-500 py-8 text-center">No withdrawal requests match this filter.</p>
+              <p className="text-xs text-slate-500 py-8 text-center">No demo withdrawal requests match this filter.</p>
             ) : (
               <div className="space-y-3">
                 {filteredWithdrawals.map((w) => (
-                  <div
-                    key={w.id}
-                    className="rounded-xl border border-slate-200 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
+                  <div key={w.id} className="rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="font-extrabold text-base text-slate-950 tabular-nums">
-                          {formatBr(w.grossAmount)}
-                        </span>
-                        <span className="text-xs text-slate-600 tabular-nums">
-                          (Net: {formatBr(w.netAmount)} · Fee: {formatBr(w.feeAmount)})
-                        </span>
+                        <span className="font-extrabold text-base text-slate-950 tabular-nums">{formatBr(w.grossAmount)} DEMO_CREDIT</span>
                         <StatusText status={w.status} />
-                        <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
-                            w.serverBalanceSufficient !== false
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-red-50 text-red-800 border border-red-200'
-                          }`}
-                        >
-                          {w.serverBalanceSufficient !== false
-                            ? 'Server Balance Check: Verified'
-                            : 'Server Balance Check: Insufficient'}
-                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">NON-CASH SIMULATION</span>
                       </div>
                       <p className="text-xs text-slate-700">
-                        <strong>{w.userDisplayName}</strong> ({w.userPhone}) · Method:{' '}
-                        <strong>{w.paymentMethodName || 'CBE'}</strong> · Account: {w.maskedBankLabel}
-                        {w.registeredAccountHolder ? ` (${w.registeredAccountHolder})` : ''}
+                        <strong>{w.userDisplayName}</strong> ({w.userPhone}) · {w.paymentMethodName || 'DEMO ONLY'}
                       </p>
                       <p className="text-[11px] text-slate-500 tabular-nums">
-                        {w.id} · Submitted: {formatDateTime(w.submittedAt)}
-                        {w.scheduledProcessAt ? ` · Scheduled: ${w.scheduledProcessAt}` : ''}
-                        {w.reviewReason ? ` · Note: ${w.reviewReason}` : ''}
+                        {w.id} · Submitted: {formatDateTime(w.submittedAt)}{w.reviewReason ? ` · Review note: ${w.reviewReason}` : ''}
                       </p>
                     </div>
 
-                    {(w.status === 'pending' || w.status === 'approved') && (
+                    {w.status === 'pending' && (
                       <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 shrink-0">
-                        <div className="relative w-full sm:w-44">
-                          <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            type="text"
-                            aria-label={`Scheduled payout time for ${w.id}`}
-                            value={withdrawSchedules[w.id] ?? w.scheduledProcessAt ?? ''}
-                            onChange={(e) =>
-                              setWithdrawSchedules((prev) => ({ ...prev, [w.id]: e.target.value }))
-                            }
-                            placeholder="Process time (e.g. 14:30 EAT)"
-                            className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-300 text-xs"
-                          />
-                        </div>
                         <input
                           type="text"
-                          aria-label={`Audit reason for withdrawal ${w.id}`}
+                          aria-label={`Audit reason for demo withdrawal ${w.id}`}
                           value={reviewReasons[w.id] || ''}
-                          onChange={(e) =>
-                            setReviewReasons((prev) => ({ ...prev, [w.id]: e.target.value }))
-                          }
+                          onChange={(e) => setReviewReasons((prev) => ({ ...prev, [w.id]: e.target.value }))}
                           placeholder="Reason (required to reject)"
                           className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
                         />
-                        {w.status === 'pending' && (
-                          <button
-                            type="button"
-                            onClick={() => handleReviewWithdrawal(w.id, 'approved')}
-                            className="min-h-[38px] px-3 py-2 rounded-xl bg-royal-800 hover:bg-royal-900 text-white text-xs font-bold cursor-pointer"
-                          >
-                            Approve / Schedule
-                          </button>
-                        )}
                         <button
                           type="button"
-                          onClick={() => handleReviewWithdrawal(w.id, 'completed')}
-                          className="min-h-[38px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                          onClick={() => handleReviewWithdrawal(w.id, 'approved')}
+                          className="min-h-[38px] px-3 py-2 rounded-xl bg-royal-800 hover:bg-royal-900 text-white text-xs font-bold cursor-pointer"
                         >
-                          Mark Completed
+                          Approve Demo Request
                         </button>
                         <button
                           type="button"
