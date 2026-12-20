@@ -261,7 +261,7 @@ export async function getSupabaseSession(): Promise<AuthSession | null> {
   const session = await currentSession();
   if (!session?.user?.id) return null;
   const profile = await getSupabaseProfile(session.user.id);
-  if (!profile?.phoneVerifiedAt || profile.status !== 'active') {
+  if (!profile || profile.status !== 'active') {
     writeStoredSession(null);
     return null;
   }
@@ -284,16 +284,16 @@ export async function getSupabaseProfile(userId: string): Promise<UserProfile | 
 
 export async function registerWithSupabase(input: RegisterInput): Promise<UserProfile> {
   assertConfigured();
-  const phone = e164(input.phoneNumber, input.countryCode || '+251');
-  const response = await fetch(SUPABASE_URL + '/functions/v1/register-by-phone', {
+  const response = await fetch(SUPABASE_URL + '/functions/v1/register-by-username', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY!,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      phoneNumber: phone,
+      nameOrUsername: input.nameOrUsername,
       password: input.password,
+      confirmPassword: input.confirmPassword,
       invitationCode: input.invitationCode.trim(),
     }),
   });
@@ -302,13 +302,11 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
     user?: {
       id: string;
       displayName: string;
-      phone: string;
-      username: string | null;
+      username: string;
       invitationCode: string | null;
       referredByCode: string | null;
       accountStatus: 'active' | 'restricted';
       createdAt: string;
-      phoneVerifiedAt: string | null;
       role: 'customer' | 'admin';
     };
     error?: string;
@@ -316,9 +314,6 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
   } = {};
   try { payload = text ? JSON.parse(text) : {}; } catch { payload = { error: text }; }
   if (!response.ok || !payload.user) {
-    if (response.status === 409) {
-      throw new Error('This phone number is already registered. Please enter a different phone number.');
-    }
     throw new Error(payload.error || payload.message || 'Unable to register.');
   }
 
@@ -327,31 +322,30 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
     id: created.id,
     role: 'customer',
     displayName: created.displayName,
-    username: created.username || undefined,
+    username: created.username,
     countryCode: '+251',
-    phoneNumber: created.phone.replace(/^\+251/, ''),
-    fullPhone: created.phone,
+    phoneNumber: '',
+    fullPhone: '',
     hasTransactionPassword: false,
     invitationCode: created.invitationCode || '',
     referredByCode: created.referredByCode || undefined,
     status: created.accountStatus,
     createdAt: created.createdAt,
-    phoneVerifiedAt: created.phoneVerifiedAt,
+    phoneVerifiedAt: null,
     maskedBankMethods: [],
   };
 }
 
 export async function loginWithSupabase(input: LoginInput): Promise<{ session: AuthSession; user: UserProfile }> {
   assertConfigured();
-  // Login is the one pre-auth Edge Function; it verifies the password through Supabase Auth.
-  // Do not call invoke() here because there is no local session yet.
-  const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-identifier', {
+  // Username/password login uses an internal, non-deliverable Supabase email alias.
+  const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-username', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY!,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ identifier: input.identifier, password: input.password }),
+    body: JSON.stringify({ username: input.username, password: input.password }),
   });
   const text = await response.text();
   let payload: {
@@ -359,13 +353,11 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
     user?: {
       id: string;
       displayName: string;
-      phone: string;
-      username: string | null;
+      username: string;
       invitationCode: string | null;
       referredByCode: string | null;
       accountStatus: 'active' | 'restricted';
       createdAt: string;
-      phoneVerifiedAt: string | null;
       role: 'customer' | 'admin';
     };
     error?: string;
@@ -381,16 +373,16 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
     id: payload.user.id,
     role: payload.user.role,
     displayName: payload.user.displayName,
-    username: payload.user.username || undefined,
+    username: payload.user.username,
     countryCode: '+251',
-    phoneNumber: payload.user.phone.replace(/^\+251/, ''),
-    fullPhone: payload.user.phone,
+    phoneNumber: '',
+    fullPhone: '',
     hasTransactionPassword: false,
     invitationCode: payload.user.invitationCode || '',
     referredByCode: payload.user.referredByCode || undefined,
     status: payload.user.accountStatus,
     createdAt: payload.user.createdAt,
-    phoneVerifiedAt: payload.user.phoneVerifiedAt,
+    phoneVerifiedAt: null,
     maskedBankMethods: [],
   };
   return {
