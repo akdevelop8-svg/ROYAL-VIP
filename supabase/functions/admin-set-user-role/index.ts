@@ -54,6 +54,15 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const { data: verification, error: verificationError } = await serverClient
+    .from("profiles")
+    .select("phone_verified_at,account_status")
+    .eq("id", callerData.user.id)
+    .maybeSingle();
+  if (verificationError || !verification?.phone_verified_at || verification.account_status !== "active") {
+    return reply(403, { error: "Administrator phone verification is required." });
+  }
+
   const { data: callerRole, error: roleError } = await serverClient
     .from("user_roles")
     .select("role")
