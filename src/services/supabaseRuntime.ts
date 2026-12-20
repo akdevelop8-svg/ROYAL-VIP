@@ -299,9 +299,21 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
 }
 
 export async function loginWithSupabase(input: LoginInput): Promise<{ session: AuthSession; user: UserProfile }> {
-  const payload = await invoke<{
-    session: SupabaseSession;
-    user: {
+  assertConfigured();
+  // Login is the one pre-auth Edge Function; it verifies the password through Supabase Auth.
+  // Do not call invoke() here because there is no local session yet.
+  const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-identifier', {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY!,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ identifier: input.identifier, password: input.password }),
+  });
+  const text = await response.text();
+  let payload: {
+    session?: SupabaseSession;
+    user?: {
       id: string;
       displayName: string;
       phone: string;
@@ -312,7 +324,13 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
       createdAt: string;
       role: 'customer' | 'admin';
     };
-  }>('login-by-identifier', { identifier: input.identifier, password: input.password });
+    error?: string;
+    message?: string;
+  } = {};
+  try { payload = text ? JSON.parse(text) : {}; } catch { payload = { error: text }; }
+  if (!response.ok || !payload.session || !payload.user) {
+    throw new Error(payload.error || payload.message || 'Unable to sign in.');
+  }
   const stored = withExpiry(payload.session);
   writeStoredSession(stored);
   const user: UserProfile = {
