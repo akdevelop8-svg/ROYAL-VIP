@@ -3,6 +3,7 @@
 
 alter table public.profiles
   add column if not exists phone_verified_at timestamptz;
+grant select (phone_verified_at) on public.profiles to authenticated;
 
 create unique index if not exists profiles_phone_e164_uidx
   on public.profiles (phone_e164)
