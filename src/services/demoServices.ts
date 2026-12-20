@@ -176,6 +176,10 @@ export const userProfileService: IUserProfileService = {
     });
   },
 
+  async verifyCustomerPhoneAdmin(_customerId: string) {
+    throw new Error('Manual phone verification is available in the Supabase staging adapter only.');
+  },
+
   async updateDisplayName(_userId: string, displayName: string) {
     const me = await apiFetch<UserProfile>('/api/auth/me');
     return { ...me, displayName };
@@ -553,6 +557,9 @@ if (supabaseRuntime.isSupabaseConfigured()) {
     },
     async updateCustomerStatusAdmin(customerId: string, status: AccountStatus, reason: string) {
       return supabaseRuntime.updateCustomerStatus(customerId, status, reason);
+    },
+    async verifyCustomerPhoneAdmin(customerId: string) {
+      return supabaseRuntime.verifyCustomerPhoneAdmin(customerId);
     },
     async updateDisplayName(userId: string, displayName: string) {
       return supabaseRuntime.updateSupabaseDisplayName(userId, displayName);
