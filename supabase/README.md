@@ -87,9 +87,11 @@ After this one-time owner action, sign in with that account's **phone number and
 
 ## Edge Functions
 
-All seven sources are versioned under `supabase/functions` and deployed:
+All nine sources are versioned under `supabase/functions`; deploy status is tracked separately from source changes:
 
-- `login-by-identifier`: pre-auth function (`verify_jwt=false` intentionally) that performs password sign-in through Supabase Auth and returns the resulting session. It accepts only a valid password; admin username lookup maps to the provisioned admin phone.
+- `register-by-phone`: public pre-auth function (`verify_jwt=false`) that validates a phone, invitation code and password, applies IP rate limiting, and creates a pending account without sending SMS or email.
+- `login-by-identifier`: public pre-auth function (`verify_jwt=false`) that accepts a phone number only, blocks pending/unverified numbers, and returns a password-authenticated session after manual call verification.
+- `admin-verify-phone`: JWT-verified; admin-only, confirms a customer only after the operator attests that a direct phone call was completed, and writes a verification audit entry.
 - `purchase-demo-vip`: JWT-verified; checks the current user and performs an atomic/idempotent demo purchase.
 - `claim-demo-benefit`: JWT-verified; runs the 24-hour manual VIP claim or one-time Day 5/Day 7 welfare marker.
 - `submit-demo-request`: JWT-verified; creates non-cash demo top-up/withdrawal requests; withdrawal holds demo credits immediately.
@@ -97,7 +99,7 @@ All seven sources are versioned under `supabase/functions` and deployed:
 - `admin-update-customer`: JWT-verified; admin-only customer restriction/restore with audit logging.
 - `admin-set-user-role`: JWT-verified; admin-only role management with self/last-admin protections and audit logging.
 
-Every privileged function uses the server-side Edge Function service-role secret. Never add it to Vite, the frontend, or GitHub.
+All protected functions verify the caller's phone verification timestamp and account status before privileged work. Every function that needs elevated database access uses the server-side Edge Function service-role secret. Never add it to Vite, the frontend, or GitHub.
 
 ## Vercel Preview variables
 
@@ -120,7 +122,7 @@ Not yet connected in this Supabase staging adapter: support tickets, broadcast p
 
 - SQL workflow/RLS tests: `supabase/tests/royal_demo_workflows_and_rls.sql`. Creates synthetic Auth users inside a transaction and rolls all test rows back.
 - Manual browser test procedure: `docs/STAGING-E2E-CHECKLIST.md`.
-- GitHub Actions checks: TypeScript, seven Deno Edge Functions, production build, and unit tests.
+- GitHub Actions checks: TypeScript, nine Deno Edge Functions, production build, and unit tests.
 - No production deployment or main-branch merge is part of this staging task.
 
 ## Migration reproducibility
