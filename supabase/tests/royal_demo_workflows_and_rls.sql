@@ -34,7 +34,8 @@ begin
      now() - interval '8 days', now(), now(), false, false);
 
   update public.profiles
-     set created_at = now() - interval '8 days'
+     set created_at = now() - interval '8 days',
+         phone_verified_at = now()
    where id in (v_customer, v_admin);
 
   update public.user_roles
@@ -261,6 +262,35 @@ end;
 $$;
 
 reset role;
+
+-- A phone-auth-confirmed account is still blocked until an administrator's call confirmation.
+update public.profiles
+   set phone_verified_at = null
+ where id = '00000000-0000-4000-8000-000000000101';
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000101"}',
+  true
+);
+
+do $
+declare
+  v_count integer;
+begin
+  select count(*) into v_count from public.profiles;
+  if v_count <> 0 then raise exception 'Unverified phone can read profiles'; end if;
+
+  select count(*) into v_count from public.demo_wallets;
+  if v_count <> 0 then raise exception 'Unverified phone can read a wallet'; end if;
+end;
+$;
+
+reset role;
+update public.profiles
+   set phone_verified_at = now()
+ where id = '00000000-0000-4000-8000-000000000101';
+
 select set_config(
   'request.jwt.claims',
   '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000102"}',
