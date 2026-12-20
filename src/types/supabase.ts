@@ -1,5 +1,4 @@
-// Generated from the ROYAL-DEMO Supabase project.
-// Regenerate after database schema changes; do not hand-edit.
+// Generated from the isolated ROYAL-DEMO Supabase project. Do not hand-edit.
 
 export type Json =
   | string
@@ -48,6 +47,70 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_benefit_rules: {
+        Row: {
+          code: string
+          created_at: string
+          eligibility_days: number
+          is_active: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          eligibility_days: number
+          is_active?: boolean
+          title: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          eligibility_days?: number
+          is_active?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
+      demo_claims: {
+        Row: {
+          claim_type: string
+          claimed_at: string
+          demo_credit_amount: number
+          id: string
+          idempotency_key: string
+          purchase_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_type: string
+          claimed_at?: string
+          demo_credit_amount?: number
+          id?: string
+          idempotency_key: string
+          purchase_id?: string | null
+          user_id: string
+        }
+        Update: {
+          claim_type?: string
+          claimed_at?: string
+          demo_credit_amount?: number
+          id?: string
+          idempotency_key?: string
+          purchase_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_claims_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "vip_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       demo_credit_ledger: {
         Row: {
           amount_delta: number
@@ -88,6 +151,49 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_requests: {
+        Row: {
+          created_at: string
+          demo_credit_amount: number
+          id: string
+          reference_note: string
+          request_type: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          demo_credit_amount: number
+          id?: string
+          reference_note?: string
+          request_type: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          demo_credit_amount?: number
+          id?: string
+          reference_note?: string
+          request_type?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       demo_wallets: {
         Row: {
           balance: number
@@ -115,26 +221,38 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_status: string
           created_at: string
           display_name: string
           id: string
+          invitation_code: string | null
           phone_e164: string | null
+          referred_by_code: string | null
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
+          account_status?: string
           created_at?: string
           display_name?: string
           id: string
+          invitation_code?: string | null
           phone_e164?: string | null
+          referred_by_code?: string | null
           updated_at?: string
+          username?: string | null
         }
         Update: {
+          account_status?: string
           created_at?: string
           display_name?: string
           id?: string
+          invitation_code?: string | null
           phone_e164?: string | null
+          referred_by_code?: string | null
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
@@ -162,41 +280,50 @@ export type Database = {
       }
       vip_plans: {
         Row: {
+          claim_interval_hours: number
           code: string
           created_at: string
           demo_credit_price: number
+          demo_daily_credit: number
           description: string
           duration_days: number
           features: NonNullable<Json>
           id: string
           is_active: boolean
+          max_purchases_per_user: number
           sort_order: number
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          claim_interval_hours?: number
           code: string
           created_at?: string
           demo_credit_price: number
+          demo_daily_credit?: number
           description?: string
           duration_days: number
           features?: NonNullable<Json>
           id?: string
           is_active?: boolean
+          max_purchases_per_user?: number
           sort_order?: number
           title: string
           updated_at?: string
         }
         Update: {
+          claim_interval_hours?: number
           code?: string
           created_at?: string
           demo_credit_price?: number
+          demo_daily_credit?: number
           description?: string
           duration_days?: number
           features?: NonNullable<Json>
           id?: string
           is_active?: boolean
+          max_purchases_per_user?: number
           sort_order?: number
           title?: string
           updated_at?: string
@@ -253,6 +380,58 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_update_customer_status: {
+        Args: {
+          p_actor_user_id: string
+          p_customer_user_id: string
+          p_reason: string
+          p_status: string
+        }
+        Returns: undefined
+      }
+      claim_demo_vip_daily: {
+        Args: {
+          p_idempotency_key: string
+          p_purchase_id: string
+          p_user_id: string
+        }
+        Returns: {
+          claim_id: string
+          claimed_at: string
+          demo_credit_amount: number
+          next_claim_at: string
+          plan_code: string
+          purchase_expires_at: string
+          purchase_id: string
+        }[]
+      }
+      claim_demo_welfare: {
+        Args: {
+          p_idempotency_key: string
+          p_rule_code: string
+          p_user_id: string
+        }
+        Returns: {
+          claim_id: string
+          claimed_at: string
+          eligibility_days: number
+          rule_code: string
+        }[]
+      }
+      create_demo_request: {
+        Args: {
+          p_demo_credit_amount: number
+          p_reference_note: string
+          p_request_type: string
+          p_user_id: string
+        }
+        Returns: {
+          created_at: string
+          request_id: string
+          request_type: string
+          status: string
+        }[]
+      }
       purchase_demo_vip_plan: {
         Args: {
           p_idempotency_key: string
@@ -265,6 +444,20 @@ export type Database = {
           purchase_id: string
           purchase_status: string
           starts_at: string
+        }[]
+      }
+      review_demo_request: {
+        Args: {
+          p_actor_user_id: string
+          p_decision: string
+          p_reason: string
+          p_request_id: string
+        }
+        Returns: {
+          request_id: string
+          request_type: string
+          reviewed_at: string
+          status: string
         }[]
       }
       set_user_role: {
