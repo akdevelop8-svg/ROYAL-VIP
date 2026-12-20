@@ -50,5 +50,5 @@ The SQL checks above were executed via Supabase SQL Editor in a transaction with
 
 - [x] Latest GitHub workflow finished with TypeScript, Deno, build and unit tests green.
 - [x] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
-- [ ] Preview is accessed by an authorized project/team member under its deployment protection.
-- [ ] Confirm no commit was pushed to `main`; do not promote the Preview to Production.
+- [x] Preview deployment has Vercel SSO protection enabled; browser access requires an authorized project/team account.
+- [x] Confirmed `main` remains unchanged; the staging branch has not been merged or promoted to Production.
