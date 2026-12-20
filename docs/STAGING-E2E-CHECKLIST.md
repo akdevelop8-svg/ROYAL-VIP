@@ -19,6 +19,15 @@ All checks are against the isolated `ROYAL-DEMO` project and non-cash `DEMO_CRED
 
 The SQL checks above were executed via Supabase SQL Editor in a transaction with synthetic test Auth users and `ROLLBACK`. They leave no demo users, claims, purchases or requests behind. The committed script is available at `supabase/tests/royal_demo_workflows_and_rls.sql`.
 
+## Hosted Auth prerequisite — project owner action
+
+- [ ] Enable the Phone provider and phone signups in Supabase **Authentication → Sign In / Providers → Phone**.
+- [ ] Configure the hosted SMS delivery provider in Supabase Auth settings; keep phone confirmation enabled.
+- [ ] Complete a real phone-confirmation signup using a number controlled by the project owner.
+- [ ] Only after successful verification, provision the intended test administrator using the trusted SQL steps in `supabase/README.md`.
+
+The connected project tools do not expose hosted Auth-provider settings, so the Phone signup toggle has not been changed by this workflow. Do not use auto-confirm or publicly shared test OTPs to bypass verification. Never store passwords, OTPs, service-role keys, or access tokens in GitHub or chat.
+
 ## Customer browser E2E — requires a project-owner-controlled test number
 
 - [ ] Register using a phone number controlled by the project owner.
