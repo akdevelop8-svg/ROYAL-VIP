@@ -30,6 +30,7 @@ export interface UserProfile {
   referredByCode?: string;
   status: AccountStatus;
   createdAt: string;
+  phoneVerifiedAt?: string | null;
   maskedBankMethods: MaskedBankMethod[];
   customWithdrawStartHour?: number | null;
   customWithdrawEndHour?: number | null;
