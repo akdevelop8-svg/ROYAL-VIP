@@ -287,7 +287,7 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
     },
   });
   if (!response.session?.access_token || !response.user?.id) {
-    throw new Error('Supabase phone confirmation is enabled for this DEMO project. A test account needs phone confirmation before it can sign in. No unverified account was created as an active session.');
+    throw new Error('Supabase Auth did not return an authenticated session for this phone registration. The account may require phone confirmation or a configured phone provider. Complete the provider's confirmation step, then sign in; this app does not bypass verification.');
   }
   const session = withExpiry(response.session as SupabaseSession);
   writeStoredSession(session);
