@@ -51,6 +51,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
     const phoneCheck = validateEthiopiaPhone(phoneNumber);
     if (!phoneCheck.valid) return setErrorMsg(phoneCheck.error!);
 
+    if (password.length < 8) return setErrorMsg('Password must be at least 8 characters.');
     const passCheck = validateLoginPassword(password);
     if (!passCheck.valid) return setErrorMsg(passCheck.error!);
 
@@ -70,9 +71,9 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
         invitationCode,
       });
       showToast(
-        'Account Created',
+        'Account Created — Call Confirmation Pending',
         'success',
-        `Invite code: ${created.invitationCode}`
+        'You can sign in after the team confirms your phone number by call.'
       );
       onNavigate(`/login?phone=${encodeURIComponent(created.phoneNumber)}`);
     } catch (err) {
@@ -125,7 +126,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
                 Create Account
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Synthetic demo registration
+                Phone call confirmation is required before login
               </p>
 
               {errorMsg && (
@@ -171,7 +172,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Min 6 characters"
+                        placeholder="Min 8 characters"
                         className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-royal-700 focus:ring-2 focus:ring-royal-700/15"
                       />
                       <button
