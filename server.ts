@@ -417,8 +417,8 @@ app.post('/api/purchases', requireAuth, (req: AuthenticatedRequest, res) => {
     const now = new Date().toISOString();
     db.prepare(
       `INSERT INTO purchased_plans (id, user_id, plan_id, plan_name, price_paid, daily_income, total_days, days_credited, total_demo_credited, status, purchased_at, last_credited_demo_day)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)`
-    ).run(purId, req.auth!.userId, plan.id, plan.name, plan.price, plan.dailyIncome, plan.daysOfIncome, now, cfg.currentDemoDay);
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?, ?)`
+    ).run(purId, req.auth!.userId, plan.id, plan.name, plan.price, plan.dailyIncome, plan.daysOfIncome, now, cfg.currentDemoDay, now);
 
     appendLedgerEntryServer({
       userId: req.auth!.userId,
@@ -449,73 +449,93 @@ app.post('/api/purchases', requireAuth, (req: AuthenticatedRequest, res) => {
   }
 });
 
-app.post('/api/income/next-day', requireAuth, (req: AuthenticatedRequest, res) => {
+app.post('/api/income/claim/:purchaseId', requireAuth, (req: AuthenticatedRequest, res) => {
   if (req.auth!.role !== 'customer') {
     res.status(403).json({ error: 'Customers only.' });
     return;
   }
 
+  const purchaseId = String(req.params.purchaseId || '');
   db.exec('BEGIN IMMEDIATE');
   try {
-    const cfg = getConfigFromDb();
-    cfg.currentDemoDay += 1;
-    cfg.lastTestClockRunAt = new Date().toISOString();
-    saveConfigToDb(cfg);
+    const row = db.prepare('SELECT * FROM purchased_plans WHERE id = ? AND user_id = ?')
+      .get(purchaseId, req.auth!.userId) as Record<string, unknown> | undefined;
 
-    const activeRows = db
-      .prepare("SELECT * FROM purchased_plans WHERE user_id = ? AND status = 'active'")
-      .all(req.auth!.userId) as Record<string, unknown>[];
-
-    let entriesCreated = 0;
-    let totalCredited = 0;
-
-    for (const r of activeRows) {
-      const p = rowToPurchasedPlan(r);
-      if (p.daysCredited < p.totalDays) {
-        const credit = roundCurrency(p.dailyIncome);
-        const nextDays = p.daysCredited + 1;
-        const nextTotalCredited = roundCurrency(p.totalDemoCredited + credit);
-        const nextStatus = nextDays >= p.totalDays ? 'completed' : 'active';
-
-        db.prepare(
-          `UPDATE purchased_plans
-           SET days_credited = ?, total_demo_credited = ?, status = ?, last_credited_demo_day = ?
-           WHERE id = ?`
-        ).run(nextDays, nextTotalCredited, nextStatus, cfg.currentDemoDay, p.id);
-
-        appendLedgerEntryServer({
-          userId: req.auth!.userId,
-          type: 'daily_income_credit',
-          amount: credit,
-          description: `Demo Day ${cfg.currentDemoDay} (${nextDays}/${p.totalDays}) — ${p.planName}`,
-          referenceId: p.id,
-          actor: 'system:test-clock',
-        });
-
-        entriesCreated += 1;
-        totalCredited = roundCurrency(totalCredited + credit);
-      }
+    if (!row) {
+      db.exec('ROLLBACK');
+      res.status(404).json({ error: 'Demo plan not found.' });
+      return;
     }
 
-    if (entriesCreated > 0) {
-      pushNotificationServer(
-        req.auth!.userId,
-        'reward',
-        `Demo Day ${cfg.currentDemoDay} Settled`,
-        `Credited Br ${totalCredited.toLocaleString()} across ${entriesCreated} active plan(s).`
-      );
+    const purchase = rowToPurchasedPlan(row);
+    if (purchase.status !== 'active' || purchase.daysCredited >= purchase.totalDays) {
+      db.exec('ROLLBACK');
+      res.status(409).json({ error: 'This demo plan has completed its claim period.' });
+      return;
     }
+
+    const now = new Date();
+    const previousClaimAt = purchase.lastClaimAt || purchase.purchasedAt;
+    const nextClaimTime = new Date(new Date(previousClaimAt).getTime() + 24 * 60 * 60 * 1000);
+    if (!Number.isFinite(nextClaimTime.getTime()) || now.getTime() < nextClaimTime.getTime()) {
+      db.exec('ROLLBACK');
+      res.status(429).json({
+        error: 'A demo claim is available once every 24 hours for each plan.',
+        nextClaimAt: Number.isFinite(nextClaimTime.getTime()) ? nextClaimTime.toISOString() : null,
+      });
+      return;
+    }
+
+    const creditedAmount = roundCurrency(purchase.dailyIncome);
+    const nextDays = purchase.daysCredited + 1;
+    const nextTotalCredited = roundCurrency(purchase.totalDemoCredited + creditedAmount);
+    const completed = nextDays >= purchase.totalDays;
+    const nextStatus = completed ? 'completed' : 'active';
+    const nowIso = now.toISOString();
+
+    db.prepare(
+      "UPDATE purchased_plans SET days_credited = ?, total_demo_credited = ?, status = ?, last_credited_demo_day = last_credited_demo_day + 1, last_claim_at = ? WHERE id = ? AND user_id = ? AND status = 'active' AND days_credited = ?"
+    ).run(nextDays, nextTotalCredited, nextStatus, nowIso, purchaseId, req.auth!.userId, purchase.daysCredited);
+
+    appendLedgerEntryServer({
+      userId: req.auth!.userId,
+      type: 'daily_income_credit',
+      amount: creditedAmount,
+      description: 'Demo claim ' + nextDays + '/' + purchase.totalDays + ' — ' + purchase.planName,
+      referenceId: purchaseId,
+      actor: 'user:' + req.auth!.userId,
+      auditReason: 'Customer-initiated simulated claim; no real funds.',
+    });
+
+    pushNotificationServer(
+      req.auth!.userId,
+      'reward',
+      completed ? 'Demo Plan Completed' : 'Demo Claim Recorded',
+      'Br ' + creditedAmount.toLocaleString() + ' virtual demo credit recorded for ' +
+        purchase.planName + ' (' + nextDays + '/' + purchase.totalDays + ').'
+    );
 
     db.exec('COMMIT');
-    res.json({ newDemoDay: cfg.currentDemoDay, entriesCreated, totalCredited });
+    const updated = db.prepare('SELECT * FROM purchased_plans WHERE id = ?').get(purchaseId) as Record<string, unknown>;
+    res.json({
+      purchase: rowToPurchasedPlan(updated),
+      creditedAmount,
+      nextClaimAt: completed ? null : new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+      completed,
+    });
   } catch (err) {
     try {
       db.exec('ROLLBACK');
     } catch {
-      // ignore
+      // ignore rollback error
     }
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Settlement failed.' });
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to record demo claim.' });
   }
+});
+
+// Retired test-clock endpoint: claims are now explicit and per-plan.
+app.post('/api/income/next-day', requireAuth, (_req, res) => {
+  res.status(410).json({ error: 'The global demo clock is retired. Claim each plan individually.' });
 });
 
 app.get('/api/wallet', requireAuth, (req: AuthenticatedRequest, res) => {
@@ -693,8 +713,9 @@ app.post('/api/recharges', requireAuth, (req: AuthenticatedRequest, res) => {
     attachmentUrl?: string;
   };
   const cfg = getConfigFromDb();
-  if (!amount || !Number.isFinite(amount) || amount < cfg.minRechargeAmount) {
-    res.status(400).json({ error: `Minimum deposit is Br ${cfg.minRechargeAmount}.` });
+  const minimumRecharge = Math.max(800, cfg.minRechargeAmount);
+  if (!amount || !Number.isFinite(amount) || amount < minimumRecharge) {
+    res.status(400).json({ error: `Minimum demo recharge is Br ${minimumRecharge}.` });
     return;
   }
   const cleanRef = (referenceNumber || '').trim();
