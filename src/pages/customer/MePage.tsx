@@ -126,7 +126,7 @@ export function MePage({ onNavigate }: MePageProps) {
     },
     {
       label: 'Support',
-      sub: 'Demo support inquiries',
+      sub: 'Channel, Group & Personal Account',
       icon: Headphones,
       statusBadge: null,
       onClick: () => onNavigate('/support'),

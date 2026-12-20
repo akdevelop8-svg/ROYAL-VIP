@@ -1,11 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import { Headphones, Send, Upload } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Headphones,
+  Megaphone,
+  Send,
+  Upload,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { StatusText } from '../../components/StatusText';
+import { ROYAL_SUPPORT_LINKS, type RoyalSupportChannel } from '../../config/supportLinks';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { demoRequestsService } from '../../services/demoServices';
 import type { SupportMessage } from '../../types';
 import { formatDateTime } from '../../utils/format';
+
+const CHANNEL_VISUALS: Record<
+  RoyalSupportChannel['id'],
+  { icon: React.ComponentType<{ className?: string }>; badgeTone: string; cardTone: string }
+> = {
+  channel: {
+    icon: Megaphone,
+    badgeTone: 'bg-royal-800 text-white',
+    cardTone: 'bg-blue-50/70 border-blue-200 hover:border-blue-400',
+  },
+  group: {
+    icon: Users,
+    badgeTone: 'bg-amber-500 text-slate-950',
+    cardTone: 'bg-amber-50/80 border-amber-200 hover:border-amber-400',
+  },
+  account: {
+    icon: UserCheck,
+    badgeTone: 'bg-emerald-600 text-white',
+    cardTone: 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400',
+  },
+};
 
 export function SupportPage() {
   const { user } = useAuth();
@@ -19,6 +51,18 @@ export function SupportPage() {
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyHandle = async (channel: RoyalSupportChannel) => {
+    try {
+      await navigator.clipboard.writeText(channel.handle);
+      setCopiedId(channel.id);
+      showToast('Copied', 'success', channel.handle);
+      window.setTimeout(() => setCopiedId((prev) => (prev === channel.id ? null : prev)), 1800);
+    } catch {
+      showToast('Telegram Handle', 'info', channel.handle);
+    }
+  };
 
   const loadMessages = async () => {
     if (!user) return;
@@ -82,26 +126,99 @@ export function SupportPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-royal-in">
-      <section className="lg:col-span-6 royal-shiny-card rounded-xl border border-slate-200 p-4 space-y-3.5">
+    <div className="space-y-4 animate-royal-in">
+      {/* Primary ROYAL Official Support Contacts */}
+      <section
+        aria-labelledby="support-contacts-heading"
+        className="royal-shiny-card rounded-xl border border-slate-200 p-4 sm:p-5 space-y-3.5"
+      >
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-royal-50 text-royal-800 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl royal-shiny-navy text-amber-300 flex items-center justify-center shrink-0">
             <Headphones className="w-4 h-4" />
           </span>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-950 tracking-tight">Support</h1>
-            <p className="text-[11px] text-slate-500">Contact ROYAL customer support</p>
+            <h1 id="support-contacts-heading" className="text-lg font-extrabold text-slate-950 tracking-tight">
+              Support · ROYAL Official Contacts
+            </h1>
+            <p className="text-[11px] text-slate-500">
+              Official Telegram Channel, Group &amp; Personal Support Account
+            </p>
           </div>
         </div>
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
-          >
-            {errorMsg}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {ROYAL_SUPPORT_LINKS.map((item) => {
+            const visual = CHANNEL_VISUALS[item.id];
+            const Icon = visual.icon;
+            const isCopied = copiedId === item.id;
+            return (
+              <div
+                key={item.id}
+                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${visual.cardTone}`}
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-xs ${visual.badgeTone}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">
+                        {item.enLabel}
+                      </p>
+                      <p className="text-sm font-extrabold text-royal-900 mt-0.5 truncate">
+                        {item.handle}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 h-8 px-3 rounded-lg royal-shiny-navy text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition-all"
+                  >
+                    <span>{item.buttonLabel}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyHandle(item)}
+                    aria-label={`Copy ${item.handle}`}
+                    className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {isCopied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <section className="lg:col-span-6 royal-shiny-card rounded-xl border border-slate-200 p-4 space-y-3.5">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-950 tracking-tight">Send Support Ticket</h2>
+            <p className="text-[11px] text-slate-500">Submit an in-app inquiry to ROYAL Admin</p>
           </div>
-        )}
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+            >
+              {errorMsg}
+            </div>
+          )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -237,6 +354,7 @@ export function SupportPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

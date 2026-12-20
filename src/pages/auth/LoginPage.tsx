@@ -23,7 +23,7 @@ export function LoginPage({ prefillPhone = '', onNavigate }: LoginPageProps) {
   const [logoIndex, setLogoIndex] = useState(0);
 
   const [adminSetupRequired, setAdminSetupRequired] = useState(false);
-  const [adminUsername, setAdminUsername] = useState('Zentro');
+  const [adminUsername, setAdminUsername] = useState('ROYAL');
   const [claimModalOpen, setClaimModalOpen] = useState(false);
   const [claimPassword, setClaimPassword] = useState('');
   const [claimConfirm, setClaimConfirm] = useState('');

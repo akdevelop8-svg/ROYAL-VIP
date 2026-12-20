@@ -388,28 +388,28 @@ export function seedInitialDataIfEmpty(): void {
       `INSERT INTO ledger_entries (id, user_id, type, amount, description, reference_id, timestamp, status, actor, audit_reason)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
-    insertLedger.run('TXN-SEED-001', 'usr_cust_01', 'recharge_credit', 3500, 'Approved simulated deposit (DEMO-REF-8801)', 'RCH-SEED-01', '2026-12-17T09:00:00.000Z', 'posted', 'admin:Zentro', 'Initial demo account seed funding');
+    insertLedger.run('TXN-SEED-001', 'usr_cust_01', 'recharge_credit', 3500, 'Approved simulated deposit (DEMO-REF-8801)', 'RCH-SEED-01', '2026-12-17T09:00:00.000Z', 'posted', 'admin:ROYAL', 'Initial demo account seed funding');
     insertLedger.run('TXN-SEED-002', 'usr_cust_01', 'plan_purchase_debit', -800, 'Simulated purchase: Royal VIP 1', 'PUR-DEMO-101', '2026-12-17T10:00:00.000Z', 'posted', 'user:usr_cust_01', null);
     insertLedger.run('TXN-SEED-003', 'usr_cust_01', 'daily_income_credit', 80, 'Demo Day 1 daily figure — Royal VIP 1', 'PUR-DEMO-101', '2026-12-18T00:00:00.000Z', 'posted', 'system:test-clock', null);
     insertLedger.run('TXN-SEED-004', 'usr_cust_01', 'daily_income_credit', 80, 'Demo Day 2 daily figure — Royal VIP 1', 'PUR-DEMO-101', '2026-12-19T00:00:00.000Z', 'posted', 'system:test-clock', null);
     insertLedger.run('TXN-SEED-005', 'usr_cust_01', 'withdrawal_debit', -200, 'Demo withdrawal request (15% demo fee applied)', 'WDR-SEED-01', '2026-12-19T11:30:00.000Z', 'posted', 'user:usr_cust_01', null);
-    insertLedger.run('TXN-SEED-T1', 'usr_team_l1_a', 'recharge_credit', 8500, 'Approved simulated deposit (DEMO-L1A)', 'RCH-T1', '2026-12-10T10:00:00.000Z', 'posted', 'admin:Zentro', null);
-    insertLedger.run('TXN-SEED-T2', 'usr_team_l1_b', 'recharge_credit', 3200, 'Approved simulated deposit (DEMO-L1B)', 'RCH-T2', '2026-12-11T10:00:00.000Z', 'posted', 'admin:Zentro', null);
-    insertLedger.run('TXN-SEED-T3', 'usr_team_l2_a', 'recharge_credit', 2500, 'Approved simulated deposit (DEMO-L2A)', 'RCH-T3', '2026-12-12T10:00:00.000Z', 'posted', 'admin:Zentro', null);
-    insertLedger.run('TXN-SEED-T4', 'usr_team_l3_a', 'recharge_credit', 1600, 'Approved simulated deposit (DEMO-L3A)', 'RCH-T4', '2026-12-15T10:00:00.000Z', 'posted', 'admin:Zentro', null);
+    insertLedger.run('TXN-SEED-T1', 'usr_team_l1_a', 'recharge_credit', 8500, 'Approved simulated deposit (DEMO-L1A)', 'RCH-T1', '2026-12-10T10:00:00.000Z', 'posted', 'admin:ROYAL', null);
+    insertLedger.run('TXN-SEED-T2', 'usr_team_l1_b', 'recharge_credit', 3200, 'Approved simulated deposit (DEMO-L1B)', 'RCH-T2', '2026-12-11T10:00:00.000Z', 'posted', 'admin:ROYAL', null);
+    insertLedger.run('TXN-SEED-T3', 'usr_team_l2_a', 'recharge_credit', 2500, 'Approved simulated deposit (DEMO-L2A)', 'RCH-T3', '2026-12-12T10:00:00.000Z', 'posted', 'admin:ROYAL', null);
+    insertLedger.run('TXN-SEED-T4', 'usr_team_l3_a', 'recharge_credit', 1600, 'Approved simulated deposit (DEMO-L3A)', 'RCH-T4', '2026-12-15T10:00:00.000Z', 'posted', 'admin:ROYAL', null);
 
     const insertRch = db.prepare(
       `INSERT INTO recharge_requests (id, user_id, user_display_name, user_phone, amount, reference_number, payment_method_id, payment_method_name, payment_account_name, payment_account_number, attachment_name, attachment_url, status, submitted_at, reviewed_at, reviewed_by, review_reason)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
-    insertRch.run('RCH-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 3500, 'DEMO-REF-8801', 'PAY-DEP-CBE', 'Commercial Bank of Ethiopia (CBE)', 'ROYAL Holdings Demo', '1000482910456', 'demo_receipt_8801.png', null, 'approved', '2026-12-17T08:45:00.000Z', '2026-12-17T09:00:00.000Z', 'Zentro', 'Initial demo account seed funding');
+    insertRch.run('RCH-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 3500, 'DEMO-REF-8801', 'PAY-DEP-CBE', 'Commercial Bank of Ethiopia (CBE)', 'ROYAL Holdings Demo', '1000482910456', 'demo_receipt_8801.png', null, 'approved', '2026-12-17T08:45:00.000Z', '2026-12-17T09:00:00.000Z', 'ROYAL', 'Initial demo account seed funding');
     insertRch.run('RCH-SEED-02', 'usr_team_l1_b', 'Dawit Mekonnen (Demo)', '+251911550102', 1600, 'DEMO-REF-9420', 'PAY-DEP-CBE', 'Commercial Bank of Ethiopia (CBE)', 'ROYAL Holdings Demo', '1000482910456', null, null, 'pending', '2026-12-19T14:20:00.000Z', null, null, null);
 
     const insertWdr = db.prepare(
       `INSERT INTO withdrawal_requests (id, user_id, user_display_name, user_phone, gross_amount, fee_rate, fee_amount, net_amount, payment_method_name, masked_bank_label, registered_account_holder, registered_account_masked, status, scheduled_process_at, submitted_at, reviewed_at, reviewed_by, review_reason)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
-    insertWdr.run('WDR-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 200, 0.15, 30, 170, 'Commercial Bank of Ethiopia (CBE)', 'Commercial Bank of Ethiopia (CBE) (****-****-4821)', 'Abebe Tadesse (Demo)', '****-****-4821', 'completed', '2026-12-19 11:45', '2026-12-19T11:30:00.000Z', '2026-12-19T11:45:00.000Z', 'Zentro', 'Simulated payout verification completed');
+    insertWdr.run('WDR-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 200, 0.15, 30, 170, 'Commercial Bank of Ethiopia (CBE)', 'Commercial Bank of Ethiopia (CBE) (****-****-4821)', 'Abebe Tadesse (Demo)', '****-****-4821', 'completed', '2026-12-19 11:45', '2026-12-19T11:30:00.000Z', '2026-12-19T11:45:00.000Z', 'ROYAL', 'Simulated payout verification completed');
     insertWdr.run('WDR-SEED-02', 'usr_team_l1_a', 'Selamawit Bekele (Demo)', '+251911550101', 500, 0.15, 75, 425, 'Commercial Bank of Ethiopia (CBE)', 'Commercial Bank of Ethiopia (CBE) (****-****-9012)', 'Selamawit Bekele (Demo)', '****-****-9012', 'pending', null, '2026-12-19T15:10:00.000Z', null, null, null);
 
     const insertGift = db.prepare(
@@ -422,7 +422,7 @@ export function seedInitialDataIfEmpty(): void {
     db.prepare(
       `INSERT INTO support_messages (id, user_id, user_display_name, user_phone, subject, message, status, is_read_by_admin, submitted_at, admin_reply, replied_at, replied_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run('SUP-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 'Question on Demo Settlement Clock', 'How can I preview daily income figures in the demo environment without waiting until midnight?', 'replied', 1, '2026-12-18T10:15:00.000Z', 'Use the "Run Next Demo Day" control on the Income page to advance the synthetic test clock.', '2026-12-18T10:30:00.000Z', 'Zentro');
+    ).run('SUP-SEED-01', 'usr_cust_01', 'Abebe Tadesse (Demo)', '+251911223344', 'Question on Demo Settlement Clock', 'How can I preview daily income figures in the demo environment without waiting until midnight?', 'replied', 1, '2026-12-18T10:15:00.000Z', 'Use the "Run Next Demo Day" control on the Income page to advance the synthetic test clock.', '2026-12-18T10:30:00.000Z', 'ROYAL');
     db.prepare(
       `INSERT INTO support_messages (id, user_id, user_display_name, user_phone, subject, message, status, is_read_by_admin, submitted_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -453,16 +453,25 @@ export function seedInitialDataIfEmpty(): void {
       'all',
       1,
       '2026-12-06T00:00:00.000Z',
-      'Zentro'
+      'ROYAL'
     );
 
     const insertAudit = db.prepare(
       `INSERT INTO audit_logs (id, actor_id, actor_name, action, decision, target_type, target_id, reason, timestamp, details)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
-    insertAudit.run('AUD-SEED-01', 'usr_admin_zentro', 'Zentro', 'APPROVE_DEPOSIT', 'Approved', 'recharge', 'RCH-SEED-01', 'Initial demo account seed funding', '2026-12-17T09:00:00.000Z', 'Approved Br 3,500 CBE deposit');
-    insertAudit.run('AUD-SEED-02', 'usr_admin_zentro', 'Zentro', 'COMPLETE_WITHDRAWAL', 'Completed', 'withdrawal', 'WDR-SEED-01', 'Simulated payout verification completed', '2026-12-19T11:45:00.000Z', 'Gross Br 200 · Fee Br 30 (15%) · Net Br 170');
+    insertAudit.run('AUD-SEED-01', 'usr_admin_royal', 'ROYAL', 'APPROVE_DEPOSIT', 'Approved', 'recharge', 'RCH-SEED-01', 'Initial demo account seed funding', '2026-12-17T09:00:00.000Z', 'Approved Br 3,500 CBE deposit');
+    insertAudit.run('AUD-SEED-02', 'usr_admin_royal', 'ROYAL', 'COMPLETE_WITHDRAWAL', 'Completed', 'withdrawal', 'WDR-SEED-01', 'Simulated payout verification completed', '2026-12-19T11:45:00.000Z', 'Gross Br 200 · Fee Br 30 (15%) · Net Br 170');
   }
+
+  // Idempotent migration for existing databases: remove any leftover legacy admin naming
+  db.prepare("UPDATE ledger_entries SET actor = 'admin:ROYAL' WHERE LOWER(actor) = 'admin:zentro'").run();
+  db.prepare("UPDATE recharge_requests SET reviewed_by = 'ROYAL' WHERE LOWER(reviewed_by) = 'zentro'").run();
+  db.prepare("UPDATE withdrawal_requests SET reviewed_by = 'ROYAL' WHERE LOWER(reviewed_by) = 'zentro'").run();
+  db.prepare("UPDATE support_messages SET replied_by = 'ROYAL' WHERE LOWER(replied_by) = 'zentro'").run();
+  db.prepare("UPDATE announcements SET created_by = 'ROYAL' WHERE LOWER(created_by) = 'zentro'").run();
+  db.prepare("UPDATE audit_logs SET actor_id = 'usr_admin_royal' WHERE actor_id = 'usr_admin_zentro'").run();
+  db.prepare("UPDATE audit_logs SET actor_name = 'ROYAL' WHERE LOWER(actor_name) = 'zentro'").run();
 }
 
 seedInitialDataIfEmpty();

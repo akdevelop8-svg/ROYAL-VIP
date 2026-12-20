@@ -7,9 +7,9 @@ import type { UserProfile, UserRole } from '../src/types/index.ts';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
-export const ADMIN_USER_ID = 'usr_admin_zentro';
+export const ADMIN_USER_ID = 'usr_admin_royal';
 export function getConfiguredAdminUsername(): string {
-  return (process.env.ADMIN_USERNAME || 'Zentro').trim();
+  return (process.env.ADMIN_USERNAME || 'ROYAL').trim();
 }
 
 let cachedEnvPasswordRaw: string | null = null;

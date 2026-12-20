@@ -373,10 +373,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
         announcement={announcement}
         onClose={handleCloseAnnouncement}
         onAcknowledge={handleCloseAnnouncement}
-        onNavigate={onNavigate}
-        onViewVipPlans={() => {
-          document.getElementById('vip-plans-heading')?.scrollIntoView({ behavior: 'smooth' });
-        }}
       />
 
       <PlanDetailModal

@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpFromLine, Check, Crown, Gift, Users, X } from 'lucide-react';
+import { Check, Users, X } from 'lucide-react';
+import { ROYAL_ANNOUNCEMENT_GROUP } from '../config/supportLinks';
 import type { Announcement } from '../types';
 import { ROYAL_LOGO_SRC } from './BrandLogo';
 
@@ -9,8 +10,6 @@ interface AnnouncementModalProps {
   announcement: Announcement | null;
   onClose: () => void;
   onAcknowledge?: () => void;
-  onNavigate?: (path: string) => void;
-  onViewVipPlans?: () => void;
 }
 
 export function AnnouncementModal({
@@ -18,58 +17,13 @@ export function AnnouncementModal({
   announcement,
   onClose,
   onAcknowledge,
-  onNavigate,
-  onViewVipPlans,
 }: AnnouncementModalProps) {
   if (!open || !announcement || typeof document === 'undefined') return null;
 
-  const handleAction = (fn?: () => void) => {
+  const handleJoinGroupClick = () => {
     onAcknowledge?.();
     onClose();
-    fn?.();
   };
-
-  const quickButtons = [
-    {
-      label: 'ገንዘብ ማውጣት',
-      sublabel: 'Withdraw',
-      icon: ArrowUpFromLine,
-      tone: 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950',
-      iconTone: 'bg-amber-400/25 text-amber-800',
-      onClick: () => handleAction(() => onNavigate?.('/withdraw')),
-    },
-    {
-      label: 'ቪአይፒዎች',
-      sublabel: 'VIP Plans',
-      icon: Crown,
-      tone: 'bg-royal-50 hover:bg-royal-100 border-royal-200 text-royal-950',
-      iconTone: 'bg-royal-800/10 text-royal-800',
-      onClick: () =>
-        handleAction(() => {
-          if (onViewVipPlans) {
-            onViewVipPlans();
-          } else {
-            onNavigate?.('/home');
-          }
-        }),
-    },
-    {
-      label: 'የምዝገባ ጉርሻ',
-      sublabel: 'Signup Bonus',
-      icon: Gift,
-      tone: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-950',
-      iconTone: 'bg-emerald-500/15 text-emerald-800',
-      onClick: () => handleAction(() => onNavigate?.('/gift-code')),
-    },
-    {
-      label: 'የቡድን መቀላቀል',
-      sublabel: 'Join Team',
-      icon: Users,
-      tone: 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-950',
-      iconTone: 'bg-slate-900/10 text-slate-800',
-      onClick: () => handleAction(() => onNavigate?.('/team')),
-    },
-  ];
 
   return createPortal(
     <div
@@ -125,33 +79,14 @@ export function AnnouncementModal({
             </div>
           )}
 
-          {/* 4 Immediate Action Buttons inside Announcement */}
-          <div aria-label="Announcement quick actions" className="grid grid-cols-2 gap-2.5">
-            {quickButtons.map((btn) => {
-              const Icon = btn.icon;
-              return (
-                <button
-                  key={btn.sublabel}
-                  type="button"
-                  onClick={btn.onClick}
-                  className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 text-left transition-all shadow-xs cursor-pointer ${btn.tone}`}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${btn.iconTone}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-extrabold leading-tight truncate">
-                      {btn.label}
-                    </span>
-                    <span className="block text-[10px] font-semibold opacity-75 truncate">
-                      {btn.sublabel}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+          {/* Featured ROYAL Logo Showcase */}
+          <div className="rounded-xl border border-amber-400/50 bg-[#060a14] px-4 py-3.5 flex flex-col items-center justify-center text-center shadow-sm">
+            <img
+              src={ROYAL_LOGO_SRC}
+              alt="ROYAL — Invest like royalty"
+              referrerPolicy="no-referrer"
+              className="h-24 w-auto object-contain"
+            />
           </div>
 
           <ul className="space-y-2 text-sm text-slate-800">
@@ -165,13 +100,16 @@ export function AnnouncementModal({
             ))}
           </ul>
 
-          <button
-            type="button"
-            onClick={() => handleAction()}
-            className="w-full min-h-[42px] px-4 py-2.5 rounded-xl royal-shiny-gold text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+          <a
+            href={ROYAL_ANNOUNCEMENT_GROUP.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleJoinGroupClick}
+            className="w-full min-h-[42px] px-4 py-2.5 rounded-xl royal-shiny-gold text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            {announcement.ctaLabel || 'Got It'}
-          </button>
+            <Users className="w-4 h-4" />
+            <span>Join Group</span>
+          </a>
         </div>
       </div>
     </div>,

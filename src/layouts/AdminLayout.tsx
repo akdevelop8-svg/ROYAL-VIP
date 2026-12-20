@@ -58,7 +58,7 @@ export function AdminLayout({
 
   const activeLabel =
     ADMIN_SECTIONS.find((s) => s.id === activeSection)?.label || 'Dashboard Overview';
-  const adminLabel = user?.username || user?.displayName || 'Zentro';
+  const adminLabel = user?.username || user?.displayName || 'ROYAL';
 
   const handleSignOut = async () => {
     await logout();
