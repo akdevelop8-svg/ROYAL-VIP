@@ -89,4 +89,8 @@ Not yet connected in this Supabase staging adapter: support tickets, broadcast p
 
 ## Migration reproducibility
 
-The Supabase schema has been applied to the isolated remote DEMO project through the Supabase management API. The migration history is registered in the remote project's migration table. The repo includes a rollback-safe SQL test, but a clean-room Supabase CLI migration bundle is still required before this becomes a fully reproducible CLI deployment pipeline.
+The remote project's migration history has 16 registered versions. The latest additive migration, `20261220151908_add_missing_foreign_key_indexes.sql`, is now committed under `supabase/migrations` and matches the applied remote change.
+
+The earlier 15 migrations were applied through the Supabase management API and their original SQL bodies are not available from the remote migration-name history. They are not yet represented as a complete local CLI migration chain. Therefore, a fresh-project `supabase db push` is not yet a verified, reproducible setup path. To finish that part safely, the original SQL migration sources or an audited baseline schema snapshot must be recovered and checked into this branch; do not assume the migration names alone are sufficient.
+
+The latest DB change adds indexes to the five foreign-key columns identified by Supabase's performance linter. It does not alter RLS, roles, wallet logic or application behavior.
