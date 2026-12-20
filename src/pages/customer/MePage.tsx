@@ -160,7 +160,7 @@ export function MePage({ onNavigate }: MePageProps) {
                 {user?.displayName}
               </h1>
               <p className="text-xs font-semibold text-slate-600 tabular-nums">
-                {user?.fullPhone}
+                {user?.username ? `@${user.username}` : user?.displayName}
               </p>
               <p className="text-[11px] text-royal-800 font-semibold tabular-nums">
                 Invite ID: {user?.invitationCode}
