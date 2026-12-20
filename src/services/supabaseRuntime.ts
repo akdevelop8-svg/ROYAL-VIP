@@ -607,10 +607,12 @@ export async function getWalletSummary(userId: string): Promise<WalletBalanceSum
     listDemoRequests(userId, 'withdrawal'),
   ]);
   const balance = Number(walletRows[0]?.balance || 0);
+  const pendingHold = requests.filter((r) => r.status === 'pending').reduce((sum, r) => sum + Number(r.demo_credit_amount), 0);
   return {
     walletBalance: balance,
+    // Withdrawal holds are debited from the DEMO ledger at request creation, so the current balance is already spendable.
     availableBalance: balance,
-    pendingWithdrawalHold: requests.filter((r) => r.status === 'pending').reduce((sum, r) => sum + Number(r.demo_credit_amount), 0),
+    pendingWithdrawalHold: pendingHold,
     totalRecharged: ledger.filter((r) => r.type === 'recharge_credit').reduce((sum, r) => sum + r.amount, 0),
     totalWithdrawnNet: ledger.filter((r) => r.type === 'withdrawal_debit').reduce((sum, r) => sum + Math.abs(r.amount), 0),
     totalDailyIncome: ledger.filter((r) => r.type === 'daily_income_credit').reduce((sum, r) => sum + r.amount, 0),
@@ -685,7 +687,7 @@ export async function getCustomerDetail(customerId: string): Promise<CustomerAdm
     getPurchases(customerId),
     listDemoRequests(customerId),
     listLedger(customerId),
-    profile.referred_by_code ? request<DbProfile[]>('profiles?select=id,display_name,phone_e164,invitation_code&id=eq.' + encodeURIComponent(profile.referred_by_code) + '&limit=1') : Promise.resolve([]),
+    profile.referred_by_code ? request<DbProfile[]>('profiles?select=id,display_name,phone_e164,invitation_code&invitation_code=eq.' + encodeURIComponent(profile.referred_by_code) + '&limit=1') : Promise.resolve([]),
     profile.invitation_code ? request<DbProfile[]>('profiles?select=id,display_name,phone_e164,invitation_code,account_status,created_at&referred_by_code=eq.' + encodeURIComponent(profile.invitation_code)) : Promise.resolve([]),
   ]);
   const mappedRequests = await mapRequests(requests);
