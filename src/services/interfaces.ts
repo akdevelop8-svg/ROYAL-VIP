@@ -31,7 +31,7 @@ export interface RegisterInput {
 }
 
 export interface LoginInput {
-  identifier: string; // phone digits, +251..., or Admin username
+  identifier: string; // phone digits or +251... only
   password: string;
 }
 
@@ -84,6 +84,7 @@ export interface IUserProfileService {
     note: string
   ): Promise<UserProfile>;
   updateCustomerStatusAdmin(customerId: string, status: AccountStatus, reason: string): Promise<UserProfile>;
+  verifyCustomerPhoneAdmin(customerId: string): Promise<UserProfile>;
   updateDisplayName(userId: string, displayName: string): Promise<UserProfile>;
   addMaskedBankMethod(userId: string, input: BankAccountInput): Promise<MaskedBankMethod[]>;
   removeMaskedBankMethod(userId: string, methodId: string): Promise<MaskedBankMethod[]>;
