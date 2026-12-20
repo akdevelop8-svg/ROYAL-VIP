@@ -416,7 +416,7 @@ app.post('/api/purchases', requireAuth, (req: AuthenticatedRequest, res) => {
     const purId = generateServerId('PUR');
     const now = new Date().toISOString();
     db.prepare(
-      `INSERT INTO purchased_plans (id, user_id, plan_id, plan_name, price_paid, daily_income, total_days, days_credited, total_demo_credited, status, purchased_at, last_credited_demo_day)
+      `INSERT INTO purchased_plans (id, user_id, plan_id, plan_name, price_paid, daily_income, total_days, days_credited, total_demo_credited, status, purchased_at, last_credited_demo_day, last_claim_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?, ?)`
     ).run(purId, req.auth!.userId, plan.id, plan.name, plan.price, plan.dailyIncome, plan.daysOfIncome, now, cfg.currentDemoDay, now);
 
