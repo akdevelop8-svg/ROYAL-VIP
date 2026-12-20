@@ -103,7 +103,7 @@ export function AdminCustomerDetailPanel({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Customer profile ${profile.fullPhone}`}
+      aria-label={`Customer profile ${profile.username || profile.displayName}`}
       className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
@@ -116,7 +116,7 @@ export function AdminCustomerDetailPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-base sm:text-lg font-extrabold truncate">{profile.displayName}</h2>
-              <span className="text-xs font-bold text-amber-300 tabular-nums">{profile.fullPhone}</span>
+              <span className="text-xs font-bold text-amber-300 tabular-nums">@{profile.username || '—'}</span>
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
                   profile.status === 'active'
@@ -146,7 +146,7 @@ export function AdminCustomerDetailPanel({
           <div className="flex items-center gap-3 flex-wrap text-slate-700">
             <span>
               <strong>Invited By:</strong>{' '}
-              {invitedBy ? `${invitedBy.displayName} (${invitedBy.fullPhone} · ${invitedBy.invitationCode})` : profile.referredByCode ? `Code ${profile.referredByCode}` : 'Direct / Root'}
+              {invitedBy ? `${invitedBy.displayName} (@${invitedBy.username} · ${invitedBy.invitationCode})` : profile.referredByCode ? `Code ${profile.referredByCode}` : 'Direct / Root'}
             </span>
             <span aria-hidden="true">·</span>
             <span>
@@ -382,7 +382,7 @@ export function AdminCustomerDetailPanel({
                       <tr className="border-b border-slate-200 text-slate-500">
                         <th className="py-2 pr-3 font-semibold">Level</th>
                         <th className="py-2 px-3 font-semibold">Member</th>
-                        <th className="py-2 px-3 font-semibold">Phone</th>
+                        <th className="py-2 px-3 font-semibold">Username</th>
                         <th className="py-2 px-3 font-semibold">Invite Code</th>
                         <th className="py-2 px-3 font-semibold">Joined</th>
                         <th className="py-2 pl-3 font-semibold">Status</th>
@@ -393,7 +393,7 @@ export function AdminCustomerDetailPanel({
                         <tr key={m.userId}>
                           <td className="py-2.5 pr-3 font-bold text-royal-800">Level {m.level}</td>
                           <td className="py-2.5 px-3 font-semibold text-slate-950">{m.displayName}</td>
-                          <td className="py-2.5 px-3 tabular-nums text-slate-700">{m.fullPhone}</td>
+                          <td className="py-2.5 px-3 tabular-nums text-slate-700">@{m.username || '—'}</td>
                           <td className="py-2.5 px-3 tabular-nums font-semibold text-slate-700">{m.invitationCode}</td>
                           <td className="py-2.5 px-3 tabular-nums text-slate-500">{formatShortDate(m.registeredAt)}</td>
                           <td className="py-2.5 pl-3">
