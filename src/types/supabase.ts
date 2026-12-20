@@ -227,6 +227,7 @@ export type Database = {
           id: string
           invitation_code: string | null
           phone_e164: string | null
+          phone_verified_at: string | null
           referred_by_code: string | null
           updated_at: string
           username: string | null
@@ -239,6 +240,7 @@ export type Database = {
           id: string
           invitation_code?: string | null
           phone_e164?: string | null
+          phone_verified_at?: string | null
           referred_by_code?: string | null
           updated_at?: string
           username?: string | null
@@ -250,6 +252,7 @@ export type Database = {
           id?: string
           invitation_code?: string | null
           phone_e164?: string | null
+          phone_verified_at?: string | null
           referred_by_code?: string | null
           updated_at?: string
           username?: string | null
