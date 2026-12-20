@@ -106,8 +106,9 @@ begin
     );
 
   update public.vip_purchases
-     set expires_at = now() - interval '1 minute'
+     set expires_at = starts_at + interval '2 seconds'
    where id = v_expiring_purchase;
+  perform pg_sleep(3);
 
   begin
     perform public.claim_demo_vip_daily(
