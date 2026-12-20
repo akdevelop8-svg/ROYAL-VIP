@@ -44,14 +44,14 @@ export function PlanDetailModal({
       open={Boolean(plan)}
       onClose={onClose}
       title={plan.name}
-      subtitle="Simulated demo plan"
+      subtitle="Review plan details before confirming"
     >
       <div className="space-y-3">
         <div className="rounded-xl royal-shiny-navy p-3.5 text-white flex items-center justify-between gap-3 border border-amber-400/35">
           <div className="flex items-center gap-3 min-w-0">
             <VipPlanVisual tierNumber={plan.tierNumber} name={plan.name} size="md" />
             <div>
-              <p className="text-[11px] text-amber-300 font-semibold">Demo Price</p>
+              <p className="text-[11px] text-amber-300 font-semibold">Investment Amount</p>
               <p className="text-xl font-extrabold tabular-nums">
                 {formatBr(plan.price)}
               </p>
@@ -133,7 +133,7 @@ export function PlanDetailModal({
               ? 'Limit Reached'
               : insufficientBalance
               ? 'Insufficient Balance'
-              : `Buy Demo (${formatBr(plan.price)})`}
+              : `Confirm Demo Purchase (${formatBr(plan.price)})`}
           </button>
         </div>
       </div>
