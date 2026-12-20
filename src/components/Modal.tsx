@@ -34,14 +34,14 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="royal-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-20 pb-4 sm:px-4 sm:pt-24 bg-slate-950/60 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col animate-royal-in overflow-hidden`}
+        className={`w-full ${maxWidthClass} bg-white rounded-2xl border border-slate-200 shadow-2xl max-h-[calc(100vh-6rem)] flex flex-col animate-royal-in overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-3" />
+        
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200">
           <div className="min-w-0">
             <h2 id="royal-modal-title" className="text-lg font-bold text-slate-950">
