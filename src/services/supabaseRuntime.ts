@@ -382,12 +382,12 @@ function mapPlan(row: DbPlan): VipPlan {
   };
 }
 
-async function getPlans(): Promise<VipPlan[]> {
+export async function getPlans(): Promise<VipPlan[]> {
   const rows = await request<DbPlan[]>('vip_plans?select=id,code,title,demo_credit_price,duration_days,demo_daily_credit,claim_interval_hours,is_active,sort_order&is_active=eq.true&order=sort_order.asc');
   return rows.map(mapPlan);
 }
 
-async function getPurchases(userId: string): Promise<PurchasedPlan[]> {
+export async function getPurchases(userId: string): Promise<PurchasedPlan[]> {
   const purchases = await request<DbPurchase[]>(
     'vip_purchases?select=id,user_id,plan_id,status,charged_demo_credits,starts_at,expires_at,created_at&user_id=eq.' +
       encodeURIComponent(userId) + '&order=created_at.desc'
@@ -553,6 +553,10 @@ async function mapRequests(rows: DbRequest[]): Promise<Array<RechargeRequest | W
   return rows.map((row) => mapRequest(row, profileMap.get(row.user_id)));
 }
 
+export export async function mapDemoRequests(rows: DbRequest[]): Promise<Array<RechargeRequest | WithdrawalRequest>> {
+  return mapRequests(rows);
+}
+
 async function listLedger(userId: string): Promise<LedgerEntry[]> {
   const rows = await request<DbLedger[]>(
     'demo_credit_ledger?select=id,user_id,entry_type,amount_delta,reference_id,note,created_by,created_at&user_id=eq.' +
@@ -601,7 +605,7 @@ export async function getWalletSummary(userId: string): Promise<WalletBalanceSum
   };
 }
 
-async function getProfilesAndRoles(searchPhone?: string): Promise<UserProfile[]> {
+export async function getProfilesAndRoles(searchPhone?: string): Promise<UserProfile[]> {
   const q = searchPhone?.trim();
   let path = 'profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at&order=created_at.desc';
   if (q) path += '&phone_e164=ilike.*' + encodeURIComponent(q.replace(/[*,]/g, ''));
