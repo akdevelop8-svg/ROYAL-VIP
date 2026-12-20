@@ -750,3 +750,42 @@ export async function addBankMethod(_userId: string, _input: BankAccountInput): 
 }
 export async function removeBankMethod(): Promise<MaskedBankMethod[]> { return []; }
 
+
+export async function updateSupabaseDisplayName(userId: string, displayName: string): Promise<UserProfile> {
+  await request<unknown>('profiles?id=eq.' + encodeURIComponent(userId), {
+    method: 'PATCH',
+    body: { display_name: displayName.trim().slice(0,80) },
+    prefer: 'return=minimal',
+  });
+  const updated = await getSupabaseProfile(userId);
+  if (!updated) throw new Error('Profile update could not be confirmed.');
+  return updated;
+}
+
+export async function listWelfareStatus(userId: string): Promise<Array<{
+  code: 'welfare_5d' | 'welfare_7d';
+  title: string;
+  eligibilityDays: number;
+  eligibleAt: string;
+  isEligible: boolean;
+  claimedAt: string | null;
+}>> {
+  const [profile, rules, claims] = await Promise.all([
+    request<DbProfile[]>('profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at&id=eq.' + encodeURIComponent(userId) + '&limit=1'),
+    listDemoWelfareRules(),
+    listDemoClaims(userId),
+  ]);
+  if (!profile[0]) throw new Error('Profile not found.');
+  return rules.map((rule) => {
+    const claim = claims.find((c) => c.claim_type === rule.code);
+    const eligibleAtDate = new Date(new Date(profile[0].created_at).getTime() + rule.eligibility_days * 86400000);
+    return {
+      code: rule.code,
+      title: rule.title,
+      eligibilityDays: rule.eligibility_days,
+      eligibleAt: eligibleAtDate.toISOString(),
+      isEligible: !claim && eligibleAtDate.getTime() <= Date.now(),
+      claimedAt: claim?.claimed_at || null,
+    };
+  });
+}
