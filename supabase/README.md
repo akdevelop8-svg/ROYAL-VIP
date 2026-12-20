@@ -31,6 +31,14 @@ The project has 10 RLS-protected public tables:
 
 RLS is enabled on all exposed tables. Grants are column/table limited. Role checks call `private.is_royal_admin()` in the non-exposed `private` schema, which reads database-managed `user_roles`, not client-editable user metadata. Customers can read only their own wallet balance. Admins can review customer profiles, request statuses, transaction ledger entries and audit history, but cannot read customer rows from `demo_wallets`. Clients cannot edit roles, wallet balances, ledger rows, claims or request approvals.
 
+## Hosted phone signup configuration
+
+The current hosted `ROYAL-DEMO` Auth project reports phone signups as disabled. The connected Supabase project tools do not expose the hosted Auth-provider configuration, so this setting has not been changed here.
+
+Before a real customer phone signup can work, the project owner must enable the Phone provider / phone signups in **Authentication → Sign In / Providers → Phone** and configure an SMS delivery provider under the Auth SMS settings. Keep phone confirmation enabled; do not use auto-confirm or a test OTP as a substitute for verifying a real user's number. SMS-provider credentials must remain in Supabase secrets/settings and must never be committed to GitHub, Vercel browser variables, or shared in chat.
+
+No administrator account has been created or provisioned. The project owner must first create and verify their own account through the normal Auth flow, then follow the admin SQL provisioning steps below. Never send a password, OTP, service-role key, or access token in chat.
+
 ## Auth roles and provisioning
 
 New Auth users are assigned `customer` by the Auth user-created trigger. To provision the intended trusted administrator account, first create that account through Supabase Auth using a test phone controlled by the project owner. Then run the following SQL in the Supabase SQL Editor, replacing the UUID with that account's Auth user UUID:
