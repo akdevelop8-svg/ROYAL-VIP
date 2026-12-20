@@ -45,7 +45,7 @@ export function RechargePage({ onNavigate }: RechargePageProps) {
     });
   }, []);
 
-  const minAmount = config?.minRechargeAmount ?? 100;
+  const minAmount = Math.max(800, config?.minRechargeAmount ?? 800);
   const activeMethod = depositMethods.find((m) => m.id === selectedMethodId) || depositMethods[0] || null;
 
   const handleCopyAccount = async (id: string, accNum: string) => {
