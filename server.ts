@@ -35,7 +35,6 @@ import {
   rowToSupportMessage,
   rowToUserProfile,
   rowToWithdrawal,
-  saveConfigToDb,
 } from './server/db.ts';
 import { resolveSafeUploadPath, saveValidatedImageUpload } from './server/uploads.ts';
 import type { MaskedBankMethod, TeamMemberSummary } from './src/types/index.ts';
