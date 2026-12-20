@@ -31,8 +31,8 @@ jobs:
 
       - name: Check Supabase Edge Functions
         run: |
-          deno check supabase/functions/purchase-demo-vip/index.ts
-          deno check supabase/functions/admin-set-user-role/index.ts
+          deno check --node-modules-dir=auto supabase/functions/purchase-demo-vip/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-set-user-role/index.ts
 
       - name: Production frontend build
         run: bun run build
