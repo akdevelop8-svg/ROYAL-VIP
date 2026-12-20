@@ -3,46 +3,60 @@
 - Supabase project: `ROYAL-DEMO`
 - Project ref: `yhtesxucmwcivndygscj`
 - Region: `eu-west-1`
-- Git integration: this repository, branch `staging-royal-demo-flow`
-- All functionality described here is a non-cash DEMO. `DEMO_CREDIT` is synthetic, non-redeemable, and cannot be withdrawn or exchanged.
+- Linked Vercel project: `royal-vip-staging`
+- Linked Git branch: `staging-royal-demo-flow`
+- All balances and purchase activity are synthetic `DEMO_CREDIT`, non-redeemable, and have no cash value.
 
-## Deployed database foundation
+## Database objects
 
-The remote `public` schema currently contains:
+The remote project contains these public tables:
 
-- `profiles`: user-facing profile attributes, FK to `auth.users`.
-- `user_roles`: server-managed `customer` / `admin` role registry. Registration always creates `customer`.
-- `demo_wallets`: only `DEMO_CREDIT`; non-negative balance.
-- `demo_credit_ledger`: append-only, unique idempotency keys; balance change is applied by a trigger.
-- `vip_plans`: 10 seeded demo membership tiers and duration values.
-- `vip_purchases`: idempotent demo plan purchases and expiry timestamps.
-- `admin_audit_logs`: append-only admin activity records.
+- `profiles`: safe profile attributes keyed to `auth.users`.
+- `user_roles`: server-managed `customer` / `admin` role registry. New users are always created as `customer`.
+- `demo_wallets`: non-negative balances restricted to the `DEMO_CREDIT` unit.
+- `demo_credit_ledger`: append-only ledger with unique idempotency keys and an atomic wallet-balance trigger.
+- `vip_plans`: 10 demo membership tiers.
+- `vip_purchases`: idempotent plan activations and expiry.
+- `admin_audit_logs`: append-only admin activity history.
 
-RLS is enabled on all seven public tables. The public Data API is granted only the SELECT/UPDATE operations required by the current owner/admin policies. Role checks use server-controlled `app_metadata`, never editable user metadata.
+RLS is enabled on all seven public tables. Exposed table access is grant-limited. The RLS policies call `private.is_royal_admin()`, a fixed-search-path SECURITY DEFINER helper in the non-exposed `private` schema. It checks the database-managed `user_roles` table, not user-editable metadata.
 
-## Edge Function
+### Role provisioning
 
-`purchase-demo-vip` is deployed with JWT verification enabled. Its source is stored at `supabase/functions/purchase-demo-vip/index.ts`. It validates the user's access token with Auth, then performs a server-only RPC using the Edge Function's secret service-role credential. Never place the service-role credential in frontend code or a `VITE_*` variable.
+Signup creates a `customer` role and no user can update `user_roles` through the browser. After a trusted test admin account has been created in Supabase Auth, an authorized project owner must provision its UUID in the SQL Editor:
 
-## Environment
+```sql
+update public.user_roles
+set role = 'admin'
+where user_id = 'AUTH_USER_UUID';
+```
 
-The Vercel project `royal-vip-staging` is linked to this repo. The Supabase URL and publishable key are configured only for the `staging-royal-demo-flow` Preview environment.
+Replace the placeholder with the intended Auth user's UUID. Do not grant admin based on a phone number supplied by the browser. Subsequent role changes must use the server-only role-management path; each change writes an audit event.
 
-Local Vite setup can use:
+## Server-side functions
+
+- `purchase-demo-vip`: deployed with JWT verification enabled. It validates the caller's Auth access token and delegates the demo purchase to a server-only database function. The ledger debit and purchase record are atomic and idempotent.
+- `admin-set-user-role`: deployed with JWT verification enabled. It confirms the caller is already an admin, prevents self-demotion and removal of the last admin, then calls the server-only role manager. Role changes are audit logged.
+
+Both functions use the Supabase Edge Function's server-side service-role secret. Never add the service-role secret to frontend code, GitHub, or any `VITE_*` variable.
+
+## Vercel Preview configuration
+
+The separate Vercel project `royal-vip-staging` is linked to this repository. The following non-secret variables are scoped only to Preview deployments from `staging-royal-demo-flow`:
 
 ```env
 VITE_SUPABASE_URL=https://yhtesxucmwcivndygscj.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-public-publishable-key
 ```
 
-The publishable key is designed for browser use, but it does not bypass RLS. Keep all privileged keys server-side.
+The publishable key is intended for browser use; it does not bypass RLS. The project is not yet deployed.
 
-## Not yet migrated
+## Current integration status
 
-The existing React UI still talks to the local Express/SQLite demo API. The new Supabase project and schema are deployed, but the app's registration/login/profile/wallet/history services have not yet been switched from SQLite to Supabase Auth/Postgres. Do not claim the app is fully connected until those service adapters and an end-to-end test are complete.
+The Supabase project, schema, policies, role-management and demo-purchase Edge Functions are deployed. The current React application still uses its existing local Express/SQLite demo services for registration, login, profile, wallet, plans, and history. These app services have not yet been migrated to Supabase Auth/Postgres, and no end-to-end Auth or browser-to-Edge-Function test has been completed. Therefore this is a backend foundation, not yet a fully Supabase-connected website.
 
-Phone + password sign-up without OTP does not prove phone ownership. Keep no-OTP flows limited to synthetic test accounts. For real accounts, require a verified contact method and appropriate account-recovery safeguards.
+Phone/password sign-up without OTP does not prove phone ownership. Keep no-OTP registration limited to synthetic test accounts. For real accounts, require a verified contact method and appropriate recovery safeguards.
 
-## Schema source control
+## Migration reproducibility
 
-The schema was applied to the remote DEMO project through the Supabase management interface. A CLI-generated migration file has not yet been committed to this repository; generate and check in migrations using the Supabase CLI before using this schema as a reproducible deployment pipeline.
+The database changes were applied to the remote DEMO project through the Supabase management interface. A Supabase CLI-generated migration history has not yet been committed. Before using this as a repeatable deployment pipeline, generate migration files with the Supabase CLI and validate them against a clean staging database.
