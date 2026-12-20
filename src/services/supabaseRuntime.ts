@@ -316,6 +316,9 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
   } = {};
   try { payload = text ? JSON.parse(text) : {}; } catch { payload = { error: text }; }
   if (!response.ok || !payload.user) {
+    if (response.status === 409) {
+      throw new Error('This phone number is already registered. Please enter a different phone number.');
+    }
     throw new Error(payload.error || payload.message || 'Unable to register.');
   }
 
