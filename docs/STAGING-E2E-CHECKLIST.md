@@ -1,70 +1,59 @@
 # ROYAL staging E2E checklist
 
-All checks are against the isolated `ROYAL-DEMO` project and non-cash `DEMO_CREDIT` data only.
+All checks are against the isolated `ROYAL-DEMO` Supabase project and non-cash `DEMO_CREDIT` data only. No production deployment or `main`-branch change is part of this work.
 
-## Automated checks
+## Implemented on the staging branch
 
-- [x] GitHub staging branch separated from `main`.
-- [x] Supabase table RLS and client grant checks.
-- [x] SQL test: purchase and idempotency.
-- [x] SQL test: 24-hour manual claim and duplicate prevention.
-- [x] SQL test: VIP expiry denies a claim.
-- [x] SQL test: per-user plan purchase cap.
-- [x] SQL test: Day 5 / Day 7 welfare eligibility and duplicate prevention.
-- [x] SQL test: demo top-up approval, withdrawal hold, rejection release, and approval without external payout.
-- [x] SQL test: customer RLS isolation and admin read access.
-- [x] Five missing foreign-key indexes added in migration `20261220151908_add_missing_foreign_key_indexes.sql`.
-- [x] Supabase Security Advisor check completed with no security findings.
-- [x] GitHub Actions run #58 passed TypeScript, all seven Deno Edge Functions, frontend build, and unit tests.
+- [x] Signup form keeps exactly four fields: phone number, password, confirm password and invitation code.
+- [x] Login form keeps exactly two fields: phone number and password.
+- [x] Registration no longer calls Supabase Phone Auth and does not send SMS, OTP or email.
+- [x] New accounts remain pending until a direct phone call is completed and an administrator confirms it.
+- [x] A new admin-only Edge Function records phone-call verification and an audit entry.
+- [x] Protected Edge Functions check the server-managed phone verification timestamp and active account status.
+- [x] All 10 exposed public tables apply an additional restrictive RLS policy for verified, active accounts.
+- [x] Duplicate phone numbers are blocked by a unique index.
+- [x] Signup attempts are rate-limited to five attempts per IP hash per hour.
+- [x] The initial administrator bootstrap is documented in `supabase/README.md`.
+- [x] All wallet-like balances remain non-cash, non-transferable `DEMO_CREDIT`; there is no external deposit or payout integration.
 
-The SQL checks above were executed via Supabase SQL Editor in a transaction with synthetic test Auth users and `ROLLBACK`. They leave no demo users, claims, purchases or requests behind. The committed script is available at `supabase/tests/royal_demo_workflows_and_rls.sql`.
+## Supabase schema checks
 
-## Hosted Auth prerequisite — project owner action
+- [x] `profiles.phone_verified_at` exists.
+- [x] `public.allow_royal_phone_signup(text)` exists and is executable only by `service_role`.
+- [x] `private.is_royal_phone_verified()` exists and is used by the restrictive RLS policy.
+- [x] The `verified_phone_required` policy is installed on all 10 public RLS tables.
+- [ ] Run the updated SQL workflow test after the CI run; it now includes an unverified-user access-denial check.
 
-- [ ] Enable the Phone provider and phone signups in Supabase **Authentication → Sign In / Providers → Phone**.
-- [ ] Configure the hosted SMS delivery provider in Supabase Auth settings; keep phone confirmation enabled.
-- [ ] Complete a real phone-confirmation signup using a number controlled by the project owner.
-- [ ] Only after successful verification, provision the intended test administrator using the trusted SQL steps in `supabase/README.md`.
+The 10 protected tables are `profiles`, `user_roles`, `demo_wallets`, `demo_credit_ledger`, `vip_plans`, `vip_purchases`, `admin_audit_logs`, `demo_benefit_rules`, `demo_claims`, and `demo_requests`.
 
-The connected project tools do not expose hosted Auth-provider settings, so the Phone signup toggle has not been changed by this workflow. Do not use auto-confirm or publicly shared test OTPs to bypass verification. Never store passwords, OTPs, service-role keys, or access tokens in GitHub or chat.
+## Project-owner actions
 
-## Customer browser E2E — requires a project-owner-controlled test number
+- [ ] Create the first owner-controlled account through the four-field signup form.
+- [ ] Call that phone number and confirm the person controls it.
+- [ ] Perform the one-time initial admin bootstrap SQL in `supabase/README.md`.
+- [ ] Sign in as admin using phone number + password.
+- [ ] Use **Customer Management → Confirm Call** only after completing the customer's phone call.
 
-- [ ] Register using a phone number controlled by the project owner.
-- [ ] Complete Supabase phone confirmation if the Auth project requires it.
-- [ ] Sign in with phone + password; refresh the page and confirm the session refreshes.
-- [ ] Confirm the profile and customer role are loaded from Supabase.
-- [ ] Read the VIP plan list; confirm all values are labelled `DEMO_CREDIT`.
-- [ ] Open plan details and explicitly confirm a demo purchase.
-- [ ] Try a purchase past the plan cap; confirm server-side rejection.
-- [ ] Submit an eligible VIP claim; confirm the second claim is blocked for 24 hours.
-- [ ] Check claim history and confirm a purchase expiry blocks later claims.
-- [ ] Check Day 5 / Day 7 welfare markers; only record each once when eligible.
-- [ ] Submit a simulated top-up request and a simulated withdrawal request.
-- [ ] Confirm transaction history and wallet balances show only DEMO credits.
-- [ ] Confirm no bank details, transaction PIN, external payout or receipt upload is offered.
+## Browser E2E — after the first admin is provisioned
 
-## Admin browser E2E — requires a provisioned test admin
+- [ ] Register a customer with the four required signup fields.
+- [ ] Confirm signup succeeds without SMS, OTP or email.
+- [ ] Confirm login is blocked while the phone verification state is pending.
+- [ ] From the admin screen, search the customer by phone and confirm the pending-call status.
+- [ ] Complete a real phone call and use **Confirm Call** in the admin screen.
+- [ ] Confirm the customer can now log in with phone + password.
+- [ ] Confirm duplicate signup with the same number is rejected.
+- [ ] Confirm a pending/unverified account cannot read profiles, wallets or other protected tables, even with a direct authenticated session.
+- [ ] Confirm the existing DEMO plan, claim and request workflows still work only for verified accounts.
+- [ ] Confirm no CBE/Telebirr, bank transfer, cash deposit or payout is connected.
 
-- [ ] Create a test Auth user controlled by the project owner.
-- [ ] Provision `user_roles.role='admin'` and `profiles.username='ROYAL'` through the trusted SQL Editor.
-- [ ] Sign in through the same login screen using the provisioned admin username + password.
-- [ ] Verify the customer list and masked phone values.
-- [ ] Restrict and restore a synthetic customer; confirm audit entries.
-- [ ] Approve a synthetic demo top-up; confirm the demo ledger credit and audit record.
-- [ ] Reject a synthetic demo withdrawal; confirm the held demo credits are released.
-- [ ] Approve a synthetic demo withdrawal; confirm the hold remains deducted, with no payout.
-- [ ] Confirm the audit history shows the actor, action, decision and reason.
-- [ ] Confirm support, broadcast, gift-code, bank and payout features remain disabled/not connected.
+## CI and deployment
+
+- [ ] GitHub Actions: TypeScript, all nine Deno Edge Functions, build, and unit tests pass.
+- [ ] Supabase Edge Function deployment: both new functions and the updated login/protected functions are ACTIVE.
+- [ ] Vercel Preview build for `staging-royal-demo-flow` is READY and protected by SSO.
+- [ ] Verify `main` remains unchanged and no Production deployment was created.
 
 ## Migration reproducibility
 
-- [x] Latest additive DB migration is committed to `supabase/migrations` and matches the applied remote migration version.
-- [ ] Recover the original SQL bodies for the earlier 15 remote migrations, or create and review a complete baseline schema migration, before claiming fresh-project CLI deployment is reproducible.
-
-## Deployment verification
-
-- [x] Latest GitHub workflow finished successfully (run #58).
-- [x] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
-- [x] Preview deployment has Vercel SSO protection enabled; browser access requires an authorized project/team account.
-- [x] Confirmed `main` remains unchanged; the staging branch has not been merged or promoted to Production.
+The prior 15 remote migration SQL bodies are not present in this repository; only the later additive SQL was versioned. The new phone verification SQL is committed separately as an idempotent additive migration. A fresh-project `supabase db push` is not yet a verified, reproducible setup path until the missing original baseline migrations are recovered or an audited complete baseline is created.
