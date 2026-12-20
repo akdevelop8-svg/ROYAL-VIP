@@ -31,6 +31,8 @@ jobs:
 
       - name: Check Supabase Edge Functions
         run: |
+          deno check --node-modules-dir=auto supabase/functions/register-by-phone/index.ts
+          deno check --node-modules-dir=auto supabase/functions/admin-verify-phone/index.ts
           deno check --node-modules-dir=auto supabase/functions/purchase-demo-vip/index.ts
           deno check --node-modules-dir=auto supabase/functions/admin-set-user-role/index.ts
           deno check --node-modules-dir=auto supabase/functions/login-by-identifier/index.ts
