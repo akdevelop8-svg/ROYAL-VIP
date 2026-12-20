@@ -14,6 +14,8 @@ Deno.serve(async(request:Request)=>{
   const {data:userData,error:userError}=await userClient.auth.getUser();
   if(userError||!userData.user) return reply(401,{error:"Session is invalid or expired."});
   const server=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:verification,error:verificationError}=await server.from("profiles").select("phone_verified_at,account_status").eq("id",userData.user.id).maybeSingle();
+  if(verificationError||!verification?.phone_verified_at||verification.account_status!=="active") return reply(403,{error:"Administrator phone verification is required."});
   const {error}=await server.rpc("admin_update_customer_status",{p_actor_user_id:userData.user.id,p_customer_user_id:body.customerId,p_status:body.status,p_reason:(body.reason||"").slice(0,500)});
   if(error) return reply(error.message.includes("Administrator")?403:400,{error:error.message.includes("Administrator")?"Administrator authorization required.":"Unable to update this demo customer."});
   return reply(200,{ok:true,customerId:body.customerId,status:body.status});
