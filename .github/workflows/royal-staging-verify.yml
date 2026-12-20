@@ -24,6 +24,16 @@ jobs:
       - name: TypeScript check
         run: bun run lint
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/purchase-demo-vip/index.ts
+          deno check supabase/functions/admin-set-user-role/index.ts
+
       - name: Production frontend build
         run: bun run build
 
