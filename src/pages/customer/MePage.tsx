@@ -17,7 +17,7 @@ import { Modal } from '../../components/Modal';
 import { StatusText } from '../../components/StatusText';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { authService, plansService } from '../../services/demoServices';
+import { authService, isSupabaseConfigured, plansService } from '../../services/demoServices';
 import { formatBr } from '../../utils/format';
 import { validateLoginPassword } from '../../utils/validation';
 
@@ -141,7 +141,7 @@ export function MePage({ onNavigate }: MePageProps) {
         setPasswordModalOpen(true);
       },
     },
-  ];
+  ].filter((row) => !isSupabaseConfigured() || (row.label !== 'Bank Account Setup' && row.label !== 'Transaction Password'));
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-royal-in">
@@ -173,6 +173,12 @@ export function MePage({ onNavigate }: MePageProps) {
             <span>{purchasedCount} Plans</span>
           </div>
         </div>
+
+        {isSupabaseConfigured() && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-950">
+            DEMO ONLY — wallet figures are virtual DEMO_CREDIT. Bank accounts, transaction passwords and external payouts are not connected.
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
