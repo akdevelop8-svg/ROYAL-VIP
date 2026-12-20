@@ -13,7 +13,7 @@ All checks are against the isolated `ROYAL-DEMO` project and non-cash `DEMO_CRED
 - [x] SQL test: Day 5 / Day 7 welfare eligibility and duplicate prevention.
 - [x] SQL test: demo top-up approval, withdrawal hold, rejection release, and approval without external payout.
 - [x] SQL test: customer RLS isolation and admin read access.
-- [ ] Re-run all automated checks against the latest branch commit in GitHub Actions.
+- [x] Re-run automated checks: latest GitHub Actions run passed TypeScript, all seven Deno Edge Functions, frontend build, and unit tests.
 
 The SQL checks above were executed via Supabase SQL Editor in a transaction with synthetic test Auth users and `ROLLBACK`. They leave no demo users, claims, purchases or requests behind. The committed script is available at `supabase/tests/royal_demo_workflows_and_rls.sql`.
 
@@ -48,7 +48,7 @@ The SQL checks above were executed via Supabase SQL Editor in a transaction with
 
 ## Deployment verification
 
-- [ ] Latest GitHub workflow finishes with TypeScript, Deno, build and unit tests green.
-- [ ] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
+- [x] Latest GitHub workflow finished with TypeScript, Deno, build and unit tests green.
+- [x] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
 - [ ] Preview is accessed by an authorized project/team member under its deployment protection.
 - [ ] Confirm no commit was pushed to `main`; do not promote the Preview to Production.
