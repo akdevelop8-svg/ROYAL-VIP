@@ -1,0 +1,54 @@
+# ROYAL staging E2E checklist
+
+All checks are against the isolated `ROYAL-DEMO` project and non-cash `DEMO_CREDIT` data only.
+
+## Automated checks
+
+- [x] GitHub staging branch separated from `main`.
+- [x] Supabase table RLS and client grant checks.
+- [x] SQL test: purchase and idempotency.
+- [x] SQL test: 24-hour manual claim and duplicate prevention.
+- [x] SQL test: VIP expiry denies a claim.
+- [x] SQL test: per-user plan purchase cap.
+- [x] SQL test: Day 5 / Day 7 welfare eligibility and duplicate prevention.
+- [x] SQL test: demo top-up approval, withdrawal hold, rejection release, and approval without external payout.
+- [x] SQL test: customer RLS isolation and admin read access.
+- [ ] Re-run all automated checks against the latest branch commit in GitHub Actions.
+
+The SQL checks above were executed via Supabase SQL Editor in a transaction with synthetic test Auth users and `ROLLBACK`. They leave no demo users, claims, purchases or requests behind. The committed script is available at `supabase/tests/royal_demo_workflows_and_rls.sql`.
+
+## Customer browser E2E — requires a project-owner-controlled test number
+
+- [ ] Register using a phone number controlled by the project owner.
+- [ ] Complete Supabase phone confirmation if the Auth project requires it.
+- [ ] Sign in with phone + password; refresh the page and confirm the session refreshes.
+- [ ] Confirm the profile and customer role are loaded from Supabase.
+- [ ] Read the VIP plan list; confirm all values are labelled `DEMO_CREDIT`.
+- [ ] Open plan details and explicitly confirm a demo purchase.
+- [ ] Try a purchase past the plan cap; confirm server-side rejection.
+- [ ] Submit an eligible VIP claim; confirm the second claim is blocked for 24 hours.
+- [ ] Check claim history and confirm a purchase expiry blocks later claims.
+- [ ] Check Day 5 / Day 7 welfare markers; only record each once when eligible.
+- [ ] Submit a simulated top-up request and a simulated withdrawal request.
+- [ ] Confirm transaction history and wallet balances show only DEMO credits.
+- [ ] Confirm no bank details, transaction PIN, external payout or receipt upload is offered.
+
+## Admin browser E2E — requires a provisioned test admin
+
+- [ ] Create a test Auth user controlled by the project owner.
+- [ ] Provision `user_roles.role='admin'` and `profiles.username='ROYAL'` through the trusted SQL Editor.
+- [ ] Sign in through the same login screen using the provisioned admin username + password.
+- [ ] Verify the customer list and masked phone values.
+- [ ] Restrict and restore a synthetic customer; confirm audit entries.
+- [ ] Approve a synthetic demo top-up; confirm the demo ledger credit and audit record.
+- [ ] Reject a synthetic demo withdrawal; confirm the held demo credits are released.
+- [ ] Approve a synthetic demo withdrawal; confirm the hold remains deducted, with no payout.
+- [ ] Confirm the audit history shows the actor, action, decision and reason.
+- [ ] Confirm support, broadcast, gift-code, bank and payout features remain disabled/not connected.
+
+## Deployment verification
+
+- [ ] Latest GitHub workflow finishes with TypeScript, Deno, build and unit tests green.
+- [ ] Latest Vercel deployment for `staging-royal-demo-flow` is `READY` and target is Preview.
+- [ ] Preview is accessed by an authorized project/team member under its deployment protection.
+- [ ] Confirm no commit was pushed to `main`; do not promote the Preview to Production.
