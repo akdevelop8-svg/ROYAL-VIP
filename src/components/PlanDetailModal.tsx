@@ -34,6 +34,8 @@ export function PlanDetailModal({
     try {
       await onConfirmDemoPurchase(plan.id);
       onClose();
+    } catch {
+      // The parent displays the purchase error; keep details open for correction.
     } finally {
       setSubmitting(false);
     }
