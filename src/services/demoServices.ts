@@ -211,7 +211,7 @@ export const plansService: IPlansService = {
   },
 
   async claimDailyIncomeDemo(_userId: string, purchaseId: string) {
-    return apiFetch<{ purchase: PurchasedPlan; creditedAmount: number; nextClaimAt: string; completed: boolean }>(
+    return apiFetch<{ purchase: PurchasedPlan; creditedAmount: number; nextClaimAt: string | null; completed: boolean }>(
       `/api/income/claim/${encodeURIComponent(purchaseId)}`,
       { method: 'POST' }
     );
