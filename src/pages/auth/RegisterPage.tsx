@@ -23,7 +23,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [invitationCode, setInvitationCode] = useState(initialReferralCode || '100001');
+  const [invitationCode, setInvitationCode] = useState(initialReferralCode || '100000');
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -109,7 +109,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
             <div className="mt-4 w-full max-w-xs border-t border-white/10 pt-3.5 space-y-1.5 text-[11px] text-slate-300 text-left">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>Demo account with local password hashing</span>
+                <span>Password protected by Supabase Auth</span>
               </div>
               <div className="flex items-center gap-2">
                 <Users className="w-3.5 h-3.5 text-amber-300 shrink-0" />
