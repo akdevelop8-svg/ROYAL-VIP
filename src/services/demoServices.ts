@@ -206,7 +206,7 @@ export const plansService: IPlansService = {
   async purchasePlanDemo(_userId: string, planId: string) {
     return apiFetch<PurchasedPlan>('/api/purchases', {
       method: 'POST',
-      body: JSON.stringify({ planId }),
+      body: JSON.stringify({ planId, confirmPurchase: true }),
     });
   },
 
