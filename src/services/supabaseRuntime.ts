@@ -48,6 +48,7 @@ type DbPlan = {
   duration_days: number;
   demo_daily_credit: number;
   claim_interval_hours: number;
+  max_purchases_per_user: number;
   is_active: boolean;
   sort_order: number;
 };
@@ -387,9 +388,9 @@ function mapPlan(row: DbPlan): VipPlan {
     price: Number(row.demo_credit_price),
     dailyIncome: Number(row.demo_daily_credit),
     daysOfIncome: Number(row.duration_days),
-    totalRevenue: 0,
+    totalRevenue: Number(row.demo_daily_credit) * Number(row.duration_days),
     commission: 0,
-    purchaseRestriction: 0,
+    purchaseRestriction: Number(row.max_purchases_per_user),
     purchaseReward: 0,
     isActive: row.is_active,
     accentTone: tier >= 7 ? 'obsidian' : tier >= 4 ? 'gold' : 'blue',
@@ -397,7 +398,7 @@ function mapPlan(row: DbPlan): VipPlan {
 }
 
 export async function getPlans(): Promise<VipPlan[]> {
-  const rows = await request<DbPlan[]>('vip_plans?select=id,code,title,demo_credit_price,duration_days,demo_daily_credit,claim_interval_hours,is_active,sort_order&is_active=eq.true&order=sort_order.asc');
+  const rows = await request<DbPlan[]>('vip_plans?select=id,code,title,demo_credit_price,duration_days,demo_daily_credit,claim_interval_hours,max_purchases_per_user,is_active,sort_order&is_active=eq.true&order=sort_order.asc');
   return rows.map(mapPlan);
 }
 
@@ -409,7 +410,7 @@ export async function getPurchases(userId: string): Promise<PurchasedPlan[]> {
   if (!purchases.length) return [];
   const planIds = Array.from(new Set(purchases.map((p) => p.plan_id)));
   const planRows = await request<DbPlan[]>(
-    'vip_plans?select=id,code,title,demo_credit_price,duration_days,demo_daily_credit,claim_interval_hours,is_active,sort_order&id=in.(' +
+    'vip_plans?select=id,code,title,demo_credit_price,duration_days,demo_daily_credit,claim_interval_hours,max_purchases_per_user,is_active,sort_order&id=in.(' +
       planIds.map(encodeURIComponent).join(',') + ')'
   );
   const claims = await request<DbClaim[]>(
