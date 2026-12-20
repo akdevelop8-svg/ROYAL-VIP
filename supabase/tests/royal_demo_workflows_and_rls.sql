@@ -277,6 +277,13 @@ begin
 
   select count(*) into v_count from public.admin_audit_logs;
   if v_count < 2 then raise exception 'Admin audit read policy test failed'; end if;
+
+  if exists (
+    select 1 from public.demo_wallets
+    where user_id = '00000000-0000-4000-8000-000000000101'
+  ) then
+    raise exception 'Admin unexpectedly read a customer wallet balance';
+  end if;
 end;
 $$;
 
