@@ -30,6 +30,12 @@ export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 
+// Backward-compatible local DEMO database migration.
+const purchasedPlanColumns = db.prepare('PRAGMA table_info(purchased_plans)').all() as Array<{ name: string }>;
+if (!purchasedPlanColumns.some((column) => column.name === 'last_claim_at')) {
+  db.exec('ALTER TABLE purchased_plans ADD COLUMN last_claim_at TEXT');
+}
+
 function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -99,7 +105,8 @@ db.exec(`
     total_demo_credited REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL,
     purchased_at TEXT NOT NULL,
-    last_credited_demo_day INTEGER NOT NULL DEFAULT 0
+    last_credited_demo_day INTEGER NOT NULL DEFAULT 0,
+    last_claim_at TEXT
   );
 
   CREATE TABLE IF NOT EXISTS ledger_entries (
@@ -252,7 +259,7 @@ db.exec(`
 `);
 
 const DEFAULT_CONFIG: DemoConfig = {
-  minRechargeAmount: 100,
+  minRechargeAmount: 800,
   minWithdrawalAmount: 140,
   withdrawalFeeRate: 0.15,
   withdrawalWindowStartHour: 5,
@@ -479,7 +486,9 @@ seedInitialDataIfEmpty();
 export function getConfigFromDb(): DemoConfig {
   const row = db.prepare('SELECT value FROM app_config WHERE key = ?').get('main') as { value: string } | undefined;
   if (!row) return { ...DEFAULT_CONFIG };
-  return { ...DEFAULT_CONFIG, ...(JSON.parse(row.value) as Partial<DemoConfig>) };
+  const config = { ...DEFAULT_CONFIG, ...(JSON.parse(row.value) as Partial<DemoConfig>) };
+  config.minRechargeAmount = Math.max(800, Number(config.minRechargeAmount) || 800);
+  return config;
 }
 
 export function saveConfigToDb(cfg: DemoConfig): void {
@@ -543,6 +552,7 @@ export function rowToPurchasedPlan(row: Record<string, unknown>): PurchasedPlan 
     totalDemoCredited: Number(row.total_demo_credited),
     status: row.status === 'completed' ? 'completed' : 'active',
     purchasedAt: String(row.purchased_at),
+    lastClaimAt: row.last_claim_at ? String(row.last_claim_at) : null,
     lastCreditedDemoDay: Number(row.last_credited_demo_day),
   };
 }
