@@ -1,62 +1,92 @@
-# ROYAL DEMO Supabase setup
+# ROYAL-DEMO Supabase staging operations
 
-- Supabase project: `ROYAL-DEMO`
+## Project
+
+- Project: `ROYAL-DEMO`
 - Project ref: `yhtesxucmwcivndygscj`
 - Region: `eu-west-1`
-- Linked Vercel project: `royal-vip-staging`
-- Linked Git branch: `staging-royal-demo-flow`
-- All balances and purchase activity are synthetic `DEMO_CREDIT`, non-redeemable, and have no cash value.
+- Vercel project: `royal-vip-staging`
+- Git branch: `staging-royal-demo-flow`
 
-## Database objects
+The project is isolated from the existing Ethio Online Marketing database. The currently connected Supabase organization is `akdevelop3@gmail.com's Org`; the connected account did not expose the separately named `Ethio Online Market organization`.
 
-The remote project contains these public tables:
+## Non-cash boundary
 
-- `profiles`: safe profile attributes keyed to `auth.users`.
-- `user_roles`: server-managed `customer` / `admin` role registry. New users are always created as `customer`.
-- `demo_wallets`: non-negative balances restricted to the `DEMO_CREDIT` unit.
-- `demo_credit_ledger`: append-only ledger with unique idempotency keys and an atomic wallet-balance trigger.
-- `vip_plans`: 10 demo membership tiers.
-- `vip_purchases`: idempotent plan activations and expiry.
-- `admin_audit_logs`: append-only admin activity history.
+All monetary-looking values are synthetic `DEMO_CREDIT`. They have no cash value and cannot be redeemed, transferred to a bank or exchanged. Deposit/withdrawal workflows only create admin-reviewable demo records. An approved withdrawal keeps the demo-credit hold; a rejected request appends a compensating credit to release that hold. No external payout is performed.
 
-RLS is enabled on all seven public tables. Exposed table access is grant-limited. The RLS policies call `private.is_royal_admin()`, a fixed-search-path SECURITY DEFINER helper in the non-exposed `private` schema. It checks the database-managed `user_roles` table, not user-editable metadata.
+## Database
 
-### Role provisioning
+The project has 10 RLS-protected public tables:
 
-Signup creates a `customer` role and no user can update `user_roles` through the browser. After a trusted test admin account has been created in Supabase Auth, an authorized project owner must provision its UUID in the SQL Editor:
+- `profiles`: safe profile data; phone, invitation code, account status.
+- `user_roles`: server-managed `customer` / `admin` role.
+- `demo_wallets`: non-negative `DEMO_CREDIT` balance.
+- `demo_credit_ledger`: append-only ledger; balance changes are trigger-applied.
+- `vip_plans`: 10 demo plans, daily demo credit, duration, 24-hour claim interval, purchase cap.
+- `vip_purchases`: plan ownership, purchase idempotency, start and expiry.
+- `admin_audit_logs`: append-only admin actions and review reasons.
+- `demo_benefit_rules`: Day 5 / Day 7 welfare eligibility rules.
+- `demo_claims`: one-time welfare and per-purchase manual VIP claims.
+- `demo_requests`: pending / approved / rejected demo top-up and withdrawal requests.
+
+RLS is enabled on all exposed tables. Grants are column/table limited. Role checks call `private.is_royal_admin()` in the non-exposed `private` schema, which reads database-managed `user_roles`, not client-editable user metadata. Clients cannot edit roles, wallet balances, ledger rows, claims or request approvals.
+
+## Auth roles and provisioning
+
+New Auth users are assigned `customer` by the Auth user-created trigger. To provision the intended trusted administrator account, first create that account through Supabase Auth using a test phone controlled by the project owner. Then run the following SQL in the Supabase SQL Editor, replacing the UUID with that account's Auth user UUID:
 
 ```sql
 update public.user_roles
 set role = 'admin'
 where user_id = 'AUTH_USER_UUID';
+
+update public.profiles
+set username = 'ROYAL'
+where id = 'AUTH_USER_UUID';
 ```
 
-Replace the placeholder with the intended Auth user's UUID. Do not grant admin based on a phone number supplied by the browser. Subsequent role changes must use the server-only role-management path; each change writes an audit event.
+Do not grant a role based on browser-submitted data or an unverified phone number. Role changes after provisioning must use the `admin-set-user-role` Edge Function, which validates the caller and writes an audit record.
 
-## Server-side functions
+The frontend does not disable or bypass phone confirmation. When the project requires phone verification, signup will not establish an authenticated session until the provider confirms the number. A project-owner-controlled test number is required for full customer sign-in E2E.
 
-- `purchase-demo-vip`: deployed with JWT verification enabled. It validates the caller's Auth access token and delegates the demo purchase to a server-only database function. The ledger debit and purchase record are atomic and idempotent.
-- `admin-set-user-role`: deployed with JWT verification enabled. It confirms the caller is already an admin, prevents self-demotion and removal of the last admin, then calls the server-only role manager. Role changes are audit logged.
+## Edge Functions
 
-Both functions use the Supabase Edge Function's server-side service-role secret. Never add the service-role secret to frontend code, GitHub, or any `VITE_*` variable.
+All seven sources are versioned under `supabase/functions` and deployed:
 
-## Vercel Preview configuration
+- `login-by-identifier`: pre-auth function (`verify_jwt=false` intentionally) that performs password sign-in through Supabase Auth and returns the resulting session. It accepts only a valid password; admin username lookup maps to the provisioned admin phone.
+- `purchase-demo-vip`: JWT-verified; checks the current user and performs an atomic/idempotent demo purchase.
+- `claim-demo-benefit`: JWT-verified; runs the 24-hour manual VIP claim or one-time Day 5/Day 7 welfare marker.
+- `submit-demo-request`: JWT-verified; creates non-cash demo top-up/withdrawal requests; withdrawal holds demo credits immediately.
+- `admin-review-demo-request`: JWT-verified; checks the server-managed admin role, approves/rejects demo requests, and appends an audit entry.
+- `admin-update-customer`: JWT-verified; admin-only customer restriction/restore with audit logging.
+- `admin-set-user-role`: JWT-verified; admin-only role management with self/last-admin protections and audit logging.
 
-The separate Vercel project `royal-vip-staging` is linked to this repository. The following non-secret variables are scoped only to Preview deployments from `staging-royal-demo-flow`:
+Every privileged function uses the server-side Edge Function service-role secret. Never add it to Vite, the frontend, or GitHub.
+
+## Vercel Preview variables
+
+Only these non-secret variables are set for Preview deployments of `staging-royal-demo-flow`:
 
 ```env
 VITE_SUPABASE_URL=https://yhtesxucmwcivndygscj.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-public-publishable-key
+VITE_SUPABASE_PUBLISHABLE_KEY=<project-publishable-key>
 ```
 
-The publishable key is intended for browser use; it does not bypass RLS. The project is not yet deployed.
+The public publishable key does not bypass RLS. No Supabase service-role key is present in Vercel browser variables.
 
-## Current integration status
+## App integration status
 
-The Supabase project, schema, policies, role-management and demo-purchase Edge Functions are deployed. The current React application still uses its existing local Express/SQLite demo services for registration, login, profile, wallet, plans, and history. These app services have not yet been migrated to Supabase Auth/Postgres, and no end-to-end Auth or browser-to-Edge-Function test has been completed. Therefore this is a backend foundation, not yet a fully Supabase-connected website.
+The staging React service adapter uses Supabase Auth/Postgres/Edge Functions for the core account, profile, wallet, VIP plan/purchase, manual claim, welfare, demo request, customer management, and audit workflows.
 
-Phone/password sign-up without OTP does not prove phone ownership. Keep no-OTP registration limited to synthetic test accounts. For real accounts, require a verified contact method and appropriate recovery safeguards.
+Not yet connected in this Supabase staging adapter: support tickets, broadcast publishing, gift codes, multi-level team/reward calculations, bank-account management, transaction PIN management, and any cash payment/payout processing. Those sections are disabled or return empty data; do not treat them as live operations.
+
+## Verification
+
+- SQL workflow/RLS tests: `supabase/tests/royal_demo_workflows_and_rls.sql`. Creates synthetic Auth users inside a transaction and rolls all test rows back.
+- Manual browser test procedure: `docs/STAGING-E2E-CHECKLIST.md`.
+- GitHub Actions checks: TypeScript, seven Deno Edge Functions, production build, and unit tests.
+- No production deployment or main-branch merge is part of this staging task.
 
 ## Migration reproducibility
 
-The database changes were applied to the remote DEMO project through the Supabase management interface. A Supabase CLI-generated migration history has not yet been committed. Before using this as a repeatable deployment pipeline, generate migration files with the Supabase CLI and validate them against a clean staging database.
+The Supabase schema has been applied to the isolated remote DEMO project through the Supabase management API. The migration history is registered in the remote project's migration table. The repo includes a rollback-safe SQL test, but a clean-room Supabase CLI migration bundle is still required before this becomes a fully reproducible CLI deployment pipeline.
