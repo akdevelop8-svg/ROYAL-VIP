@@ -744,8 +744,8 @@ export async function getCustomerDetail(customerId: string): Promise<CustomerAdm
     getPurchases(customerId),
     listDemoRequests(customerId),
     listLedger(customerId),
-    profile.referred_by_code ? request<DbProfile[]>('profiles?select=id,display_name,phone_e164,invitation_code&invitation_code=eq.' + encodeURIComponent(profile.referred_by_code) + '&limit=1') : Promise.resolve([]),
-    profile.invitation_code ? request<DbProfile[]>('profiles?select=id,display_name,phone_e164,invitation_code,account_status,created_at&referred_by_code=eq.' + encodeURIComponent(profile.invitation_code)) : Promise.resolve([]),
+    profile.referred_by_code ? request<DbProfile[]>('profiles?select=id,display_name,username,invitation_code&invitation_code=eq.' + encodeURIComponent(profile.referred_by_code) + '&limit=1') : Promise.resolve([]),
+    profile.invitation_code ? request<DbProfile[]>('profiles?select=id,display_name,username,invitation_code,account_status,created_at&referred_by_code=eq.' + encodeURIComponent(profile.invitation_code)) : Promise.resolve([]),
   ]);
   const mappedRequests = await mapRequests(requests);
   const deposits = mappedRequests.filter((r) => 'amount' in r) as RechargeRequest[];
@@ -753,7 +753,7 @@ export async function getCustomerDetail(customerId: string): Promise<CustomerAdm
   const invitedBy = parentRows[0] ? {
     id: parentRows[0].id,
     displayName: parentRows[0].display_name,
-    fullPhone: parentRows[0].phone_e164 || '',
+    username: parentRows[0].username || '',
     invitationCode: parentRows[0].invitation_code || '',
   } : null;
   return {
@@ -762,7 +762,7 @@ export async function getCustomerDetail(customerId: string): Promise<CustomerAdm
     teamMembers: teamRows.map((m) => ({
       userId: m.id,
       displayName: m.display_name,
-      fullPhone: maskPhone(m.phone_e164 || ''),
+      username: m.username || '',
       invitationCode: m.invitation_code || '',
       level: 1 as const,
       status: m.account_status,
