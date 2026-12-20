@@ -660,14 +660,15 @@ export async function updateCustomerStatus(customerId: string, status: AccountSt
 
 export async function getAdminOverview(): Promise<AdminOverviewSummary> {
   const [profiles, requests, plans, audit] = await Promise.all([
-    request<DbProfile[]>('profiles?select=id,display_name,phone_e164,username,invitation_code,referred_by_code,account_status,created_at'),
+    getProfilesAndRoles(),
     listDemoRequests(),
     getPlans(),
     listAdminAuditLogs(),
   ]);
+  const customers = profiles.filter((profile) => profile.role === 'customer');
   return {
-    totalCustomers: profiles.length,
-    activeCustomers: profiles.filter((p) => p.account_status === 'active').length,
+    totalCustomers: customers.length,
+    activeCustomers: customers.filter((profile) => profile.status === 'active').length,
     pendingDepositsCount: requests.filter((r) => r.request_type === 'deposit' && r.status === 'pending').length,
     pendingWithdrawalsCount: requests.filter((r) => r.request_type === 'withdrawal' && r.status === 'pending').length,
     openFeedbackCount: 0,
