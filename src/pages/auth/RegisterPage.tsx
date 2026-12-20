@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Lock, Phone, ShieldCheck, Users } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { DemoEnvironmentBanner, ROYAL_LOGO_VARIANTS } from '../../components/BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import {
   validateConfirmPassword,
-  validateEthiopiaPhone,
   validateLoginPassword,
   validateNumericInvitationCode,
 } from '../../utils/validation';
@@ -19,8 +18,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
   const { registerCustomer } = useAuth();
   const { showToast } = useToast();
 
-  const [countryCode] = useState('+251');
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [nameOrUsername, setNameOrUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [invitationCode, setInvitationCode] = useState(initialReferralCode || '100000');
@@ -48,8 +46,14 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
     e.preventDefault();
     setErrorMsg(null);
 
-    const phoneCheck = validateEthiopiaPhone(phoneNumber);
-    if (!phoneCheck.valid) return setErrorMsg(phoneCheck.error!);
+    const cleanName = nameOrUsername.normalize('NFKC').trim().replace(/\s+/g, ' ');
+    if (
+      cleanName.length < 3 ||
+      cleanName.length > 40 ||
+      !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(cleanName)
+    ) {
+      return setErrorMsg('Enter a name or username using 3 to 40 letters, numbers, spaces, dots, underscores, or hyphens.');
+    }
 
     if (password.length < 8) return setErrorMsg('Password must be at least 8 characters.');
     const passCheck = validateLoginPassword(password);
@@ -64,18 +68,17 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
     setSubmitting(true);
     try {
       const created = await registerCustomer({
-        countryCode,
-        phoneNumber,
+        nameOrUsername: cleanName,
         password,
         confirmPassword,
         invitationCode,
       });
       showToast(
-        'Account Created — Call Confirmation Pending',
+        'Account Created',
         'success',
-        'You can sign in after the team confirms your phone number by call.'
+        'You can now sign in with your username and password.'
       );
-      onNavigate(`/login?phone=${encodeURIComponent(created.phoneNumber)}`);
+      onNavigate(`/login?username=${encodeURIComponent(created.username || cleanName)}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to register.');
     } finally {
@@ -126,7 +129,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
                 Create Account
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Phone call confirmation is required before login
+                Use your name or username to sign in. No phone or email verification is used.
               </p>
 
               {errorMsg && (
@@ -140,30 +143,28 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
                 <div>
-                  <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Phone Number
+                  <label htmlFor="reg-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Name or Username
                   </label>
-                  <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-royal-700 focus-within:ring-2 focus-within:ring-royal-700/15 overflow-hidden">
-                    <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-sm font-bold text-slate-800 flex items-center gap-1.5 shrink-0 tabular-nums">
-                      <Phone className="w-3.5 h-3.5 text-royal-700" />
-                      {countryCode}
-                    </span>
+                  <div className="relative">
+                    <UserRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
-                      id="reg-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="912345678"
-                      className="w-full px-3 py-2.5 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none tabular-nums"
+                      id="reg-name"
+                      type="text"
+                      autoComplete="username"
+                      value={nameOrUsername}
+                      onChange={(e) => setNameOrUsername(e.target.value)}
+                      placeholder="Enter your name or username"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-royal-700 focus:ring-2 focus:ring-royal-700/15"
                     />
                   </div>
+                  <p className="mt-1.5 text-[11px] text-slate-500">This is the username you will use to log in.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Login Password
+                      Password
                     </label>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
