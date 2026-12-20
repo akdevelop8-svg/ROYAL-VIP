@@ -75,7 +75,7 @@ function AppRouter() {
     }
     return (
       <LoginPage
-        prefillPhone={params.get('phone') || ''}
+        prefillUsername={params.get('username') || ''}
         onNavigate={navigate}
       />
     );
