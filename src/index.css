@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-royal-950: #091534;
+  --color-royal-900: #0f2557;
+  --color-royal-800: #163376;
+  --color-royal-700: #1e429f;
+  --color-royal-600: #1d4ed8;
+  --color-gold-600: #b45309;
+  --color-gold-500: #d97706;
+  --color-gold-400: #eab308;
+  --color-gold-300: #facc15;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0a0f1a;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Polished metallic & reflective surfaces */
+.royal-shiny-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafd 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 16px -8px rgba(9, 21, 52, 0.12);
+}
+
+.royal-shiny-navy {
+  background: linear-gradient(135deg, #060b19 0%, #0f2557 54%, #183a87 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 22px -12px rgba(9, 21, 52, 0.45);
+}
+
+.royal-shiny-gold {
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 48%, #fef08a 76%, #eab308 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 10px -3px rgba(217, 119, 6, 0.45);
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.royal-shiny-gold:hover:not(:disabled) {
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 14px -2px rgba(217, 119, 6, 0.55);
+}
+
+.royal-shiny-gold:disabled {
+  background: #e2e8f0;
+  box-shadow: none;
+}
+
+@keyframes royalSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  45%, 100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.royal-sheen-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 30%,
+    rgba(254, 240, 138, 0.18) 50%,
+    rgba(255, 255, 255, 0.04) 70%,
+    transparent 100%
+  );
+  animation: royalSheenSweep 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* Smooth fade-in transition without layout shift */
+@keyframes royalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-royal-in {
+  animation: royalFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-royal-in {
+    animation: none;
+  }
+  .royal-sheen-overlay::after {
+    animation: none;
+    display: none;
+  }
+}

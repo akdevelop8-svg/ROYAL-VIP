@@ -1,0 +1,6 @@
+{
+  "name": "ROYAL — Invest Like Royalty (Demo)",
+  "description": "ROYAL mobile-first VIP membership, simulated ledger, referral team, and administrative console demo application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
