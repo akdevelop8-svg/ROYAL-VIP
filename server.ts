@@ -368,7 +368,11 @@ app.post('/api/purchases', requireAuth, (req: AuthenticatedRequest, res) => {
     res.status(403).json({ error: 'Customers only.' });
     return;
   }
-  const { planId } = req.body as { planId?: string };
+  const { planId, confirmPurchase } = req.body as { planId?: string; confirmPurchase?: boolean };
+  if (confirmPurchase !== true) {
+    res.status(400).json({ error: 'Review the plan details and explicitly confirm the demo purchase.' });
+    return;
+  }
   if (!planId) {
     res.status(400).json({ error: 'Plan ID required.' });
     return;
