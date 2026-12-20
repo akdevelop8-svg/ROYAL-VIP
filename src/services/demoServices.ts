@@ -655,19 +655,29 @@ if (supabaseRuntime.isSupabaseConfigured()) {
     async toggleAnnouncementAdmin() { throw new Error('Broadcast publishing is not connected in this DEMO release.'); },
   });
 
-  const demoMethod: PaymentMethodSetting = {
+  const demoDepositMethod: PaymentMethodSetting = {
     id: 'DEMO-NO-PAYMENTS',
     direction: 'deposit',
     methodName: 'DEMO CREDITS ONLY',
     accountName: 'No payment provider connected',
     accountNumber: 'NON-CASH DEMO',
-    instructions: 'This creates a simulated request only. No bank transfer or real payment is accepted.',
+    instructions: 'Creates a simulated demo credit request only. No bank transfer or external payment is accepted.',
+    isEnabled: true,
+    updatedAt: new Date().toISOString(),
+  };
+  const demoWithdrawalMethod: PaymentMethodSetting = {
+    id: 'DEMO-NO-PAYOUT',
+    direction: 'withdrawal',
+    methodName: 'DEMO CREDIT SIMULATOR',
+    accountName: 'No payout destination',
+    accountNumber: 'NO BANK / NO TELEBIRR',
+    instructions: 'Creates a reviewable demo request only. No external payout is available.',
     isEnabled: true,
     updatedAt: new Date().toISOString(),
   };
   Object.assign(paymentSettingsService, {
-    async listActiveSettings() { return [demoMethod]; },
-    async listAllSettingsAdmin() { return [demoMethod]; },
+    async listActiveSettings() { return [demoDepositMethod, demoWithdrawalMethod]; },
+    async listAllSettingsAdmin() { return [demoDepositMethod, demoWithdrawalMethod]; },
     async createMethodAdmin() { throw new Error('Payment methods are disabled in this non-cash DEMO.'); },
     async updateMethodAdmin() { throw new Error('Payment methods are disabled in this non-cash DEMO.'); },
   });
