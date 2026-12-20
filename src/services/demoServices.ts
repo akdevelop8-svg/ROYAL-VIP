@@ -1,5 +1,7 @@
 
 import * as supabaseRuntime from './supabaseRuntime';
+
+export const isSupabaseConfigured = supabaseRuntime.isSupabaseConfigured;
 import type {
   AccountStatus,
   AdminOverviewSummary,
