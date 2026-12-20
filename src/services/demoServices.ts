@@ -692,10 +692,19 @@ if (supabaseRuntime.isSupabaseConfigured()) {
 }
 
 export const welfareService = {
-  async listStatus(userId: string) { return supabaseRuntime.listWelfareStatus(userId); },
+  async listStatus(userId: string) {
+    if (!supabaseRuntime.isSupabaseConfigured()) return [];
+    return supabaseRuntime.listWelfareStatus(userId);
+  },
   async listClaims(userId: string) {
+    if (!supabaseRuntime.isSupabaseConfigured()) return [];
     const claims = await supabaseRuntime.listDemoClaims(userId);
     return claims.filter((claim) => claim.claim_type === 'welfare_5d' || claim.claim_type === 'welfare_7d');
   },
-  async claim(ruleCode: 'welfare_5d' | 'welfare_7d') { return supabaseRuntime.claimDemoWelfare(ruleCode); },
+  async claim(ruleCode: 'welfare_5d' | 'welfare_7d') {
+    if (!supabaseRuntime.isSupabaseConfigured()) {
+      throw new Error('Welfare check-ins require the Supabase DEMO environment.');
+    }
+    return supabaseRuntime.claimDemoWelfare(ruleCode);
+  },
 };
