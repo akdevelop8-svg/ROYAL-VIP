@@ -12,7 +12,7 @@ export function validateEthiopiaPhone(rawDigits: string): ValidationResult {
   if (!digits) {
     return { valid: false, error: 'Phone number is required.' };
   }
-  if (!/^0?[79]\\d{8}$/.test(digits)) {
+  if (!/^0?[79]\d{8}$/.test(digits)) {
     return {
       valid: false,
       error: 'Enter a valid Ethiopian mobile number (09... or 9...).',
