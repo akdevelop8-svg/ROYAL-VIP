@@ -82,7 +82,7 @@ Deno.serve(async (request: Request) => {
   const { data: created, error: createError } = await server.auth.admin.createUser({
     email: internalEmail,
     password,
-    email_confirm: false,
+    email_confirm: true,
     app_metadata: { royal_phone_verified: false },
     user_metadata: {
       display_name: "ROYAL Member " + digits.slice(-4),
@@ -114,8 +114,8 @@ Deno.serve(async (request: Request) => {
   }
 
   return reply(201, {
-    pendingPhoneVerification: true,
-    message: "Account created. Sign-in will be available after a team member confirms this phone number by call.",
+    pendingPhoneVerification: false,
+    message: "Account created. You can sign in with your phone number and password.",
     user: {
       id: profile.id,
       displayName: profile.display_name,
