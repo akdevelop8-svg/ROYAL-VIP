@@ -36,7 +36,7 @@ type DbProfile = {
   username: string | null;
   invitation_code: string | null;
   referred_by_code: string | null;
-  account_status: 'active' | 'restricted';
+  account_status: AccountStatus;
   created_at: string;
   phone_verified_at?: string | null;
 };
@@ -243,7 +243,7 @@ function mapProfile(profile: DbProfile, role: 'customer' | 'admin' = 'customer')
     hasTransactionPassword: false,
     invitationCode: profile.invitation_code || '',
     referredByCode: profile.referred_by_code || undefined,
-    status: profile.account_status || 'active',
+    status: profile.account_status || 'pending',
     createdAt: profile.created_at,
     phoneVerifiedAt: profile.phone_verified_at || null,
     maskedBankMethods: [],
@@ -305,7 +305,7 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
       username?: string | null;
       invitationCode: string | null;
       referredByCode: string | null;
-      accountStatus: 'active' | 'restricted';
+      accountStatus: AccountStatus;
       createdAt: string;
       phoneVerifiedAt?: string | null;
       role: 'customer' | 'admin';
@@ -340,7 +340,7 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
 
 export async function loginWithSupabase(input: LoginInput): Promise<{ session: AuthSession; user: UserProfile }> {
   assertConfigured();
-  // Phone/password login uses the registered phone number and checks its verification status.
+  // Phone/password login is enabled only after an administrator approves the account.
   const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-identifier', {
     method: 'POST',
     headers: {
@@ -359,7 +359,7 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
       username?: string | null;
       invitationCode: string | null;
       referredByCode: string | null;
-      accountStatus: 'active' | 'restricted';
+      accountStatus: AccountStatus;
       createdAt: string;
       phoneVerifiedAt?: string | null;
       role: 'customer' | 'admin';
@@ -693,7 +693,19 @@ export async function getProfilesAndRoles(searchUsername?: string): Promise<User
 }
 
 export async function updateCustomerStatus(customerId: string, status: AccountStatus, reason: string): Promise<UserProfile> {
-  await invoke('admin-update-customer', { customerId, status, reason });
+  const target = await request<Array<{ account_status: AccountStatus }>>(
+    'profiles?select=account_status&id=eq.' + encodeURIComponent(customerId) + '&limit=1'
+  );
+  if (!target.length) throw new Error('Customer account was not found.');
+
+  if (status === 'active' && target[0].account_status === 'pending') {
+    await invoke('admin-approve-registration', { customerId, reason });
+  } else if (status === 'active' || status === 'restricted') {
+    await invoke('admin-update-customer', { customerId, status, reason });
+  } else {
+    throw new Error('Unsupported account status change.');
+  }
+
   const profiles = await getProfilesAndRoles();
   const updated = profiles.find((p) => p.id === customerId);
   if (!updated) throw new Error('The customer status was updated but the profile could not be reloaded.');
