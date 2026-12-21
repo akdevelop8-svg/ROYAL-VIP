@@ -51,9 +51,6 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
 
   if (profileError || !profile) return reply(401, { error: "Invalid phone number or password." });
-  if (!profile.phone_verified_at) {
-    return reply(403, { error: "Phone verification is pending. Please wait for a call before signing in." });
-  }
   if (profile.account_status !== "active") {
     return reply(403, { error: "This account is restricted." });
   }
@@ -64,10 +61,9 @@ Deno.serve(async (request: Request) => {
     authRecordError ||
     !authUser?.email ||
     !authUser.email.endsWith("@accounts.royal.invalid") ||
-    authUser.app_metadata?.royal_phone_verified !== true ||
     !authUser.email_confirmed_at
   ) {
-    return reply(403, { error: "Phone verification is pending. Please wait for a call before signing in." });
+    return reply(403, { error: "Account sign-in is not available. Please contact support." });
   }
 
   const auth = createClient(url, anonKey, {
