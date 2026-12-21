@@ -51,6 +51,9 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
 
   if (profileError || !profile) return reply(401, { error: "Invalid phone number or password." });
+  if (profile.account_status === "pending") {
+    return reply(403, { error: "Your registration is awaiting administrator approval. Please try again later." });
+  }
   if (profile.account_status !== "active") {
     return reply(403, { error: "This account is restricted." });
   }
