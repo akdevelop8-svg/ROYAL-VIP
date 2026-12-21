@@ -121,7 +121,9 @@ export function AdminCustomerDetailPanel({
                 className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
                   profile.status === 'active'
                     ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                    : 'bg-red-500/20 text-red-200 border border-red-400/40'
+                    : profile.status === 'pending'
+                      ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                      : 'bg-red-500/20 text-red-200 border border-red-400/40'
                 }`}
               >
                 {profile.status}
@@ -283,6 +285,8 @@ export function AdminCustomerDetailPanel({
                     <div className="flex items-center gap-2">
                       {profile.status === 'active' ? (
                         <UserCheck className="w-4 h-4 text-emerald-700" />
+                      ) : profile.status === 'pending' ? (
+                        <Clock className="w-4 h-4 text-amber-700" />
                       ) : (
                         <ShieldAlert className="w-4 h-4 text-red-700" />
                       )}
@@ -290,6 +294,11 @@ export function AdminCustomerDetailPanel({
                     </div>
                     <StatusText status={profile.status} />
                   </div>
+                  {profile.status === 'pending' && (
+                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                      This registration is waiting for approval. Approving enables sign-in; it does not verify phone ownership.
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -308,7 +317,7 @@ export function AdminCustomerDetailPanel({
                           : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                       }`}
                     >
-                      {profile.status === 'active' ? 'Restrict Account' : 'Activate Account'}
+                      {profile.status === 'pending' ? 'Approve Registration' : profile.status === 'active' ? 'Restrict Account' : 'Activate Account'}
                     </button>
                   </div>
                 </div>
