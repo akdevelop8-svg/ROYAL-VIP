@@ -1,6 +1,6 @@
 export type UserRole = 'customer' | 'admin';
 
-export type AccountStatus = 'active' | 'restricted';
+export type AccountStatus = 'pending' | 'active' | 'restricted';
 
 export interface MaskedBankMethod {
   id: string;
