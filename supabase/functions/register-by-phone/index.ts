@@ -82,7 +82,7 @@ Deno.serve(async (request: Request) => {
   const { data: created, error: createError } = await server.auth.admin.createUser({
     email: internalEmail,
     password,
-    email_confirm: true,
+    email_confirm: false,
     app_metadata: { royal_phone_verified: false },
     user_metadata: {
       display_name: "ROYAL Member " + digits.slice(-4),
@@ -114,8 +114,9 @@ Deno.serve(async (request: Request) => {
   }
 
   return reply(201, {
+    pendingAdminApproval: true,
     pendingPhoneVerification: false,
-    message: "Account created. You can sign in with your phone number and password.",
+    message: "Registration submitted. Your account is waiting for administrator approval.",
     user: {
       id: profile.id,
       displayName: profile.display_name,
