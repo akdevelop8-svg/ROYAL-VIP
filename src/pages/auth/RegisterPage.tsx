@@ -73,7 +73,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
       showToast(
         'Account Submitted',
         'success',
-        'Your account is created. An administrator must confirm the phone number before your first sign-in.'
+        'Your registration is submitted and is waiting for administrator approval before you can sign in.'
       );
       onNavigate(`/login?phone=${encodeURIComponent(created.fullPhone || cleanPhone)}`);
     } catch (err) {
@@ -126,7 +126,7 @@ export function RegisterPage({ initialReferralCode = '', onNavigate }: RegisterP
                 Create Account
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Register with your phone number. An administrator confirms phone ownership before first sign-in.
+                Register with your phone number. An administrator must approve your account before your first sign-in.
               </p>
 
               {errorMsg && (
