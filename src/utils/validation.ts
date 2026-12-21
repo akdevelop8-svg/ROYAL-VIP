@@ -12,10 +12,10 @@ export function validateEthiopiaPhone(rawDigits: string): ValidationResult {
   if (!digits) {
     return { valid: false, error: 'Phone number is required.' };
   }
-  if (digits.length < 9 || digits.length > 10) {
+  if (!/^0?[79]\\d{8}$/.test(digits)) {
     return {
       valid: false,
-      error: 'Enter 9 or 10 local digits after +251 (e.g. 912345678).',
+      error: 'Enter a valid Ethiopian mobile number (09... or 9...).',
     };
   }
   return { valid: true };
