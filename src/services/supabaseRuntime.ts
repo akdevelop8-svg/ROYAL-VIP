@@ -284,16 +284,15 @@ export async function getSupabaseProfile(userId: string): Promise<UserProfile | 
 
 export async function registerWithSupabase(input: RegisterInput): Promise<UserProfile> {
   assertConfigured();
-  const response = await fetch(SUPABASE_URL + '/functions/v1/register-by-username', {
+  const response = await fetch(SUPABASE_URL + '/functions/v1/register-by-phone', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY!,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      nameOrUsername: input.nameOrUsername,
+      phoneNumber: input.phoneNumber,
       password: input.password,
-      confirmPassword: input.confirmPassword,
       invitationCode: input.invitationCode.trim(),
     }),
   });
@@ -302,11 +301,13 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
     user?: {
       id: string;
       displayName: string;
-      username: string;
+      phone: string;
+      username?: string | null;
       invitationCode: string | null;
       referredByCode: string | null;
       accountStatus: 'active' | 'restricted';
       createdAt: string;
+      phoneVerifiedAt?: string | null;
       role: 'customer' | 'admin';
     };
     error?: string;
@@ -318,34 +319,35 @@ export async function registerWithSupabase(input: RegisterInput): Promise<UserPr
   }
 
   const created = payload.user;
+  const phone = created.phone || '';
   return {
     id: created.id,
     role: 'customer',
     displayName: created.displayName,
-    username: created.username,
-    countryCode: '+251',
-    phoneNumber: '',
-    fullPhone: '',
+    username: created.username || undefined,
+    countryCode: phone.startsWith('+') ? phone.slice(0, 4) : '+251',
+    phoneNumber: phone.replace(/^\\+251/, ''),
+    fullPhone: phone,
     hasTransactionPassword: false,
     invitationCode: created.invitationCode || '',
     referredByCode: created.referredByCode || undefined,
     status: created.accountStatus,
     createdAt: created.createdAt,
-    phoneVerifiedAt: null,
+    phoneVerifiedAt: created.phoneVerifiedAt || null,
     maskedBankMethods: [],
   };
 }
 
 export async function loginWithSupabase(input: LoginInput): Promise<{ session: AuthSession; user: UserProfile }> {
   assertConfigured();
-  // Username/password login uses an internal, non-deliverable Supabase email alias.
-  const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-username', {
+  // Phone/password login uses the registered phone number and checks its verification status.
+  const response = await fetch(SUPABASE_URL + '/functions/v1/login-by-identifier', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY!,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ username: input.username, password: input.password }),
+    body: JSON.stringify({ identifier: input.identifier, password: input.password }),
   });
   const text = await response.text();
   let payload: {
@@ -353,11 +355,13 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
     user?: {
       id: string;
       displayName: string;
-      username: string;
+      phone: string;
+      username?: string | null;
       invitationCode: string | null;
       referredByCode: string | null;
       accountStatus: 'active' | 'restricted';
       createdAt: string;
+      phoneVerifiedAt?: string | null;
       role: 'customer' | 'admin';
     };
     error?: string;
@@ -369,20 +373,21 @@ export async function loginWithSupabase(input: LoginInput): Promise<{ session: A
   }
   const stored = withExpiry(payload.session);
   writeStoredSession(stored);
+  const phone = payload.user.phone || '';
   const user: UserProfile = {
     id: payload.user.id,
     role: payload.user.role,
     displayName: payload.user.displayName,
-    username: payload.user.username,
-    countryCode: '+251',
-    phoneNumber: '',
-    fullPhone: '',
+    username: payload.user.username || undefined,
+    countryCode: phone.startsWith('+') ? phone.slice(0, 4) : '+251',
+    phoneNumber: phone.replace(/^\\+251/, ''),
+    fullPhone: phone,
     hasTransactionPassword: false,
     invitationCode: payload.user.invitationCode || '',
     referredByCode: payload.user.referredByCode || undefined,
     status: payload.user.accountStatus,
     createdAt: payload.user.createdAt,
-    phoneVerifiedAt: null,
+    phoneVerifiedAt: payload.user.phoneVerifiedAt || null,
     maskedBankMethods: [],
   };
   return {
