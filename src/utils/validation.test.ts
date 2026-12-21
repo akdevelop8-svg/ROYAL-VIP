@@ -13,6 +13,7 @@ import {
 test('validateEthiopiaPhone validates +251 local digits', () => {
   assert.equal(validateEthiopiaPhone('912345678').valid, true);
   assert.equal(validateEthiopiaPhone('0912345678').valid, true);
+  assert.equal(validateEthiopiaPhone('812345678').valid, false);
   assert.equal(validateEthiopiaPhone('1234').valid, false);
   assert.equal(validateEthiopiaPhone('').valid, false);
 });
