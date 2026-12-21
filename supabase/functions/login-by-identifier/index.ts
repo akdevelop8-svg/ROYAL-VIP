@@ -58,15 +58,40 @@ Deno.serve(async (request: Request) => {
     return reply(403, { error: "This account is restricted." });
   }
 
+  const { data: role, error: roleError } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
+  if (roleError || !role) {
+    return reply(500, { error: "Account permissions could not be loaded." });
+  }
+
   const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(profile.id);
   const authUser = authRecord?.user;
   if (
     authRecordError ||
     !authUser?.email ||
-    !authUser.email.endsWith("@accounts.royal.invalid") ||
-    !authUser.email_confirmed_at
+    !authUser.email.endsWith("@accounts.royal.invalid")
   ) {
     return reply(403, { error: "Account sign-in is not available. Please contact support." });
+  }
+
+  if (!authUser.email_confirmed_at) {
+    if (role.role !== "admin") {
+      return reply(403, { error: "Your registration is awaiting administrator approval. Please try again later." });
+    }
+
+    // The ROYAL admin login uses an internal, non-deliverable .invalid email alias.
+    // Only a project-owner-provisioned admin role may activate this internal Auth alias.
+    // This does not verify the user's phone or change phone_verified_at/app_metadata.
+    const { error: confirmAdminAliasError } = await admin.auth.admin.updateUserById(profile.id, {
+      email_confirm: true,
+    });
+    if (confirmAdminAliasError) {
+      return reply(500, { error: "Administrator sign-in could not be initialized. Contact the project owner." });
+    }
   }
 
   const auth = createClient(url, anonKey, {
@@ -79,17 +104,6 @@ Deno.serve(async (request: Request) => {
 
   if (error || !data.session || !data.user) {
     return reply(401, { error: "Invalid phone number or password." });
-  }
-
-  const { data: role, error: roleError } = await admin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", profile.id)
-    .maybeSingle();
-
-  if (roleError || !role) {
-    await auth.auth.signOut();
-    return reply(500, { error: "Account permissions could not be loaded." });
   }
 
   return reply(200, {
